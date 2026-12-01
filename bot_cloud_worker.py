@@ -16,10 +16,14 @@ STATE_PATH = "/tmp/adsgram_blocks.json"
 def load_blocks():
     if os.path.exists(STATE_PATH):
         try:
-            return json.load(open(STATE_PATH))
+            with open(STATE_PATH) as f:
+                return json.load(f)
         except Exception:
             pass
-    return {"tma_block": os.environ.get("ADSGRAM_TMA_BLOCK", ""), "bot_block": os.environ.get("ADSGRAM_BOT_BLOCK", "")}
+    return {
+        "tma_block": os.environ.get("ADSGRAM_TMA_BLOCK", ""),
+        "bot_block": os.environ.get("ADSGRAM_BOT_BLOCK", ""),
+    }
 
 def save_blocks(data):
     with open(STATE_PATH, "w") as f:
@@ -82,7 +86,7 @@ def send_adsgram_bot_ad(chat_id, user_id, bot_block_id):
         return False
 
 def patch_github_pages_block_id(new_block_id):
-    """Automatically injects AdsGram blockId into live index.html on GitHub Pages!"""
+    """Automatically injects AdsGram blockId into live index.html on GitHub Pages."""
     if not GH_TOKEN:
         return False
     headers = {
@@ -92,7 +96,10 @@ def patch_github_pages_block_id(new_block_id):
         "Content-Type": "application/json",
     }
     try:
-        req = urllib.request.Request("https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/contents/index.html", headers=headers)
+        req = urllib.request.Request(
+            "https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/contents/index.html",
+            headers=headers,
+        )
         with urllib.request.urlopen(req, timeout=15) as r:
             meta = json.loads(r.read().decode("utf-8"))
         raw_html = base64.b64decode(meta["content"]).decode("utf-8")
@@ -108,7 +115,9 @@ def patch_github_pages_block_id(new_block_id):
         }).encode("utf-8")
         put_req = urllib.request.Request(
             "https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/contents/index.html",
-            data=put_body, headers=headers, method="PUT"
+            data=put_body,
+            headers=headers,
+            method="PUT",
         )
         with urllib.request.urlopen(put_req, timeout=20) as pr:
             return pr.status in (200, 201)
@@ -169,7 +178,6 @@ def main():
             if not chat_id:
                 continue
 
-            # Stars payment notification to Owner
             if "successful_payment" in msg:
                 sp = msg["successful_payment"]
                 amt = sp.get("total_amount", 0)
@@ -186,7 +194,6 @@ def main():
                 })
                 continue
 
-            # WebApp B2B lead forwarding
             wad = msg.get("web_app_data")
             if wad:
                 tg("sendMessage", {
@@ -198,18 +205,17 @@ def main():
 
             text = (msg.get("text") or "").strip()
 
-            # Owner 1-message AdsGram Block auto-activator!
             if uid == OWNER_ID and re.match(r"^(int-\d+|task-\d+|bot-\d+|\d{3,8})$", text, re.I):
                 blocks = load_blocks()
                 if text.lower().startswith("bot-"):
                     blocks["bot_block"] = text
                     save_blocks(blocks)
-                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Рекламный блок бота <code>{text}</code> активирован! Теперь бот показывает нативную рекламу AdsGram за USDT.", "parse_mode": "HTML"})
+                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Рекламный блок бота <code>{text}</code> активирован! Нативные показы AdsGram за USDT включены.", "parse_mode": "HTML"})
                 else:
                     blocks["tma_block"] = text
                     save_blocks(blocks)
                     ok_gh = patch_github_pages_block_id(text)
-                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Блок Mini App <code>{text}</code> автоматически вшит в GitHub Pages (статус: {ok_gh})! Показы за USDT запущены.", "parse_mode": "HTML"})
+                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Блок Mini App <code>{text}</code> автоматически прописан в GitHub Pages (статус: {ok_gh})! Показы за USDT запущены.", "parse_mode": "HTML"})
                 continue
 
             if text.startswith("/start"):
@@ -219,7 +225,6 @@ def main():
                 if blocks.get("bot_block"):
                     send_adsgram_bot_ad(chat_id, uid, blocks["bot_block"])
 
-    # Self-respawn before 6h GitHub Actions limit
     if GH_TOKEN:
         dreq = urllib.request.Request(
             "https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/actions/workflows/bot_24_7.yml/dispatches",
