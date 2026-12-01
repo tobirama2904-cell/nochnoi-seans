@@ -1,0 +1,16 @@
+name: Nochnoi Seans Daily Channel Autopost
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 8,17 * * *'
+
+jobs:
+  autopost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish 4K Editorial Post to @nochnoiseans
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python3 channel_autopost.py
