@@ -948,6 +948,7 @@
             <div class="paywall-title">Засекреченный сейф канона</div>
             <p class="paywall-desc">Откройте все 4 закрытых досье клуба: вырезанный приказ президента Сноу после 50-й Жатвы, заговор Скайтейла в «Дюне 3», 7 скрытых улик «Острова проклятых» и протокол Доктора Дума.</p>
             <button class="btn-champagne" onclick="buyStarsProduct('vault_49')">Открыть весь архив · 49 Stars</button>
+            <button class="btn-ivory" onclick="watchRewardedAdUnlock('vault')">Открыть досье за просмотр партнёра · 0 ★</button>
           </div>
         </div>
       </section>
@@ -1028,6 +1029,12 @@
           <button class="founder-pill-btn">99 ★ / мес</button>
         </div>
 
+        
+        <div class="paywall-box" style="margin-top:0; margin-bottom:14px; padding:14px 16px;">
+          <div class="paywall-tag">ПАРТНЁРСКОЕ ЗАДАНИЕ · БОНУС 0 ★</div>
+          <p class="paywall-desc" style="margin-bottom:10px;">Выполните задание партнёра ниже — доступ к закрытому досье канона откроется бесплатно.</p>
+          <adsgram-task data-block-id="task-63000" data-debug="false" style="display:block; width:100%;"></adsgram-task>
+        </div>
         <div class="privilege-group-title">ПРИВИЛЕГИИ И ИНСТРУМЕНТЫ</div>
         <div class="priv-list">
           <button class="priv-item" onclick="openCoupleProfileSheet()">
@@ -1261,7 +1268,21 @@
       btn.classList.add("active");
       activeFilms = mood === "all" ? ALL_FILMS.slice() : ALL_FILMS.filter(f => f.moods.includes(mood));
       filmIdx = 0;
-      renderDeck();
+      
+    // Direct Mini App start_param handler (t.me/kod_neiro_post_bot/club?startapp=...)
+    const tgStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ? String(tg.initDataUnsafe.start_param) : "";
+    if (tgStartParam.startsWith("room_")) {
+      roomCode = parseRoomToken(tgStartParam.slice(5));
+      localStorage.setItem("ns_room_code", roomCode);
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+    } else if (tgStartParam === "vault") {
+      setTimeout(() => {
+        const navBtns = document.querySelectorAll(".nav-tab");
+        if (navBtns[1]) switchScreen("vault", navBtns[1]);
+      }, 80);
+    }
+
+    renderDeck();
     }
 
     function parseRoomToken(raw) {
@@ -1305,7 +1326,21 @@
       }
       document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
       const startTab = p.get("tab") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param === "dossier" ? "dossier" : "");
-      renderDeck();
+      
+    // Direct Mini App start_param handler (t.me/kod_neiro_post_bot/club?startapp=...)
+    const tgStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ? String(tg.initDataUnsafe.start_param) : "";
+    if (tgStartParam.startsWith("room_")) {
+      roomCode = parseRoomToken(tgStartParam.slice(5));
+      localStorage.setItem("ns_room_code", roomCode);
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+    } else if (tgStartParam === "vault") {
+      setTimeout(() => {
+        const navBtns = document.querySelectorAll(".nav-tab");
+        if (navBtns[1]) switchScreen("vault", navBtns[1]);
+      }, 80);
+    }
+
+    renderDeck();
       renderDossier(0);
       renderDuelFrame(0, false);
       if (startTab === "dossier") {
@@ -1408,7 +1443,21 @@
 
       setTimeout(() => {
         filmIdx++;
-        renderDeck();
+        
+    // Direct Mini App start_param handler (t.me/kod_neiro_post_bot/club?startapp=...)
+    const tgStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ? String(tg.initDataUnsafe.start_param) : "";
+    if (tgStartParam.startsWith("room_")) {
+      roomCode = parseRoomToken(tgStartParam.slice(5));
+      localStorage.setItem("ns_room_code", roomCode);
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+    } else if (tgStartParam === "vault") {
+      setTimeout(() => {
+        const navBtns = document.querySelectorAll(".nav-tab");
+        if (navBtns[1]) switchScreen("vault", navBtns[1]);
+      }, 80);
+    }
+
+    renderDeck();
         cardEl.style.transition = "none";
         cardEl.style.transform = "scale(0.96)";
         cardEl.style.opacity = "0";
@@ -1425,7 +1474,21 @@
       if (filmIdx > 0) {
         haptic("select");
         filmIdx--;
-        renderDeck();
+        
+    // Direct Mini App start_param handler (t.me/kod_neiro_post_bot/club?startapp=...)
+    const tgStartParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) ? String(tg.initDataUnsafe.start_param) : "";
+    if (tgStartParam.startsWith("room_")) {
+      roomCode = parseRoomToken(tgStartParam.slice(5));
+      localStorage.setItem("ns_room_code", roomCode);
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+    } else if (tgStartParam === "vault") {
+      setTimeout(() => {
+        const navBtns = document.querySelectorAll(".nav-tab");
+        if (navBtns[1]) switchScreen("vault", navBtns[1]);
+      }, 80);
+    }
+
+    renderDeck();
       }
     }
 
@@ -1452,7 +1515,8 @@
       const unlockBlock = entitlements.couple
         ? `<p class="sheet-body"><b>Психо-профиль пары открыт:</b> вы оба выбираете фильмы с высоким внутренним напряжением и недосказанностью («Архитекторы полутона»). Идеальное продолжение ночи после «${film.title}» — «Пленницы» и «Прибытие».</p>`
         : `<p class="sheet-body">Базовое совпадение зафиксировано (94% синхронности ритма). Скрытая психологическая расшифровка вашей пары и персональный ночной сет-лист из 5 картин доступны ниже.</p>
-           <button class="btn-champagne" onclick="buyStarsProduct('couple_25')">Открыть психо-разбор пары · 25 Stars</button>`;
+           <button class="btn-champagne" onclick="buyStarsProduct('couple_25')">Открыть психо-разбор пары · 25 Stars</button>
+           <button class="btn-ivory" onclick="watchRewardedAdUnlock('couple')">Или за короткий просмотр партнёра · 0 ★</button>`;
       openSheet(`
         <div class="sheet-kicker">ВЗАИМНЫЙ ВЫБОР · СЕАНС ${roomCode}</div>
         <h3 class="sheet-title">${film.title}</h3>
@@ -1478,6 +1542,7 @@
           <h3 class="sheet-title">Совместимость по кино-вкусу</h3>
           <p class="sheet-body">Алгоритм клуба считывает скрытые триггеры ваших выборов: кто в паре ведёт эмоциональный сценарий, на каких жанрах возникает максимальная близость и какие 5 редких фильмов идеально попадут в ваш сегодняшний вечер.</p>
           <button class="btn-champagne" onclick="buyStarsProduct('couple_25')">Разблокировать разбор · 25 Stars</button>
+          <button class="btn-ivory" onclick="watchRewardedAdUnlock('couple')">Открыть разово за просмотр партнёра · 0 ★</button>
           <button class="btn-ghost" onclick="closeSheet()">Позже</button>
         `);
       }
@@ -1510,7 +1575,7 @@
 
     function shareInviteUrl() {
       const token = encodeShareToken();
-      const botDeepLink = "https://t.me/kod_neiro_post_bot?start=room_" + encodeURIComponent(token);
+      const botDeepLink = "https://t.me/kod_neiro_post_bot/club?startapp=room_" + encodeURIComponent(token);
       const text = "Приглашение на закрытый парный кино-сеанс (код " + roomCode + "):";
       const shareLink = "https://t.me/share/url?url=" + encodeURIComponent(botDeepLink) + "&text=" + encodeURIComponent(text);
       if (tg && tg.openTelegramLink) tg.openTelegramLink(shareLink);
@@ -1722,6 +1787,9 @@
       duelIdx = i;
       if (i >= DUEL_FRAMES.length) {
         stopDuelTimer();
+        if (window.Adsgram) {
+          try { window.Adsgram.init({ blockId: ADSGRAM_INT_BLOCK_ID }).show().catch(() => {}); } catch (e) {}
+        }
         document.getElementById("duelActiveStage").style.display = "none";
         document.getElementById("duelCertStage").style.display = "block";
         const tier = elo >= 1700 ? "Высшая лига · Criterion" : "Резидент клуба";
@@ -1783,7 +1851,7 @@
         tg.shareToStory(storyMedia, {
           text: `Мой Кино-Индекс в закрытом клубе @nochnoiseans — ${elo}`,
           widget_link: {
-            url: "https://t.me/kod_neiro_post_bot",
+            url: "https://t.me/kod_neiro_post_bot/club",
             name: "ВОЙТИ В КЛУБ"
           }
         });
@@ -1793,7 +1861,7 @@
     }
 
     function shareStatusCert() {
-      const botLink = "https://t.me/kod_neiro_post_bot";
+      const botLink = "https://t.me/kod_neiro_post_bot/club";
       const text = `Мой Кино-Индекс в закрытом клубе НОЧНОЙ СЕАНС — ${elo}. Попробуй обойти по слепым 35mm кадрам:`;
       const link = "https://t.me/share/url?url=" + encodeURIComponent(botLink) + "&text=" + encodeURIComponent(text);
       if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
