@@ -252,6 +252,116 @@ def send_owner_cash_hub(chat_id):
     ]}
     tg("sendMessage", {"chat_id": chat_id, "text": txt, "parse_mode": "HTML", "disable_web_page_preview": True, "reply_markup": kb})
 
+
+CURATED_PICKS = {
+    "thriller": [
+        ("Остров проклятых (2010) · Мартин Скорсезе", "Психологический нео-нуар, где вода и огонь в каждом кадре выдают правду задолго до развязки на маяке."),
+        ("Пленницы (2013) · Дени Вильнёв", "Холодный лабиринт вины и одержимости с безупречной операторской работой Роджера Дикинса."),
+        ("Семь (1995) · Дэвид Финчер", "Эталонный мрачный детектив с хронометражем дождя и финалом, изменившим законы жанра."),
+    ],
+    "scifi": [
+        ("Интерстеллар (2014) · Кристофер Нолан", "На планете Миллер каждые 1,25 секунды метронома на фоне равны суткам, прошедшим на Земле."),
+        ("Дюна: Часть вторая (2024) · Дени Вильнёв", "История превращения мессии в императора через визуальный масштаб Арракиса и инфракрасную съёмку Гьеди Прайм."),
+        ("Прибытие (2016) · Дени Вильнёв", "Нелинейная лингвистическая фантастика, где структура языка меняет само восприятие времени."),
+    ],
+    "arena": [
+        ("Голодные игры: Рассвет жатвы · Протокол 50-й Арены", "Двойная Квартальная Бойня на 48 трибутов: отравленная флора арены, монтаж Плутарха и раскол Капитолия."),
+        ("Баллада о змеях и певчих птицах (2023)", "Хроника 10-х Игр и точка невозврата молодого Кориолана Сноу в Дистрикте 12."),
+    ],
+}
+
+QUIZ_QUESTIONS = [
+    {
+        "q": "<b>Вопрос 1 из 3 · Деталь кадра</b>\nЧто на самом деле отсчитывают щелчки саундтрека Циммера на водной планете Миллер в «Интерстелларе»?",
+        "opts": [
+            ("Уровень радиации Гаргантюа", "quiz_0_0"),
+            ("Каждые 1,25 сек = 1 земные сутки", "quiz_0_1"),
+            ("Пульс экипажа в скафандрах", "quiz_0_0"),
+        ],
+        "explain_ok": "Точно! Каждые 1,25 секунды щелчка на фоне означают полные сутки, ушедшие на Земле.",
+    },
+    {
+        "q": "<b>Вопрос 2 из 3 · Канон 50-х Игр</b>\nКому Мейсили Доннер передаёт золотую брошь сойки-пересмешницы перед уходом на Жатву?",
+        "opts": [
+            ("Хеймитчу Эбернети", "quiz_1_0"),
+            ("Астерид (будущей матери Китнисс)", "quiz_1_1"),
+            ("Плутарху Хевенсби", "quiz_1_0"),
+        ],
+        "explain_ok": "Верно! Именно так брошь сойки попадает в семью будущей матери Китнисс Эвердин.",
+    },
+    {
+        "q": "<b>Вопрос 3 из 3 · Код Скорсезе</b>\nВ каких сценах «Острова проклятых» вокруг героя Ди Каприо всегда появляется огонь, спички или сигаретный дым?",
+        "opts": [
+            ("Когда он погружается в защитную галлюцинацию", "quiz_2_1"),
+            ("Только во время допросов персонала", "quiz_2_0"),
+            ("Только в воспоминаниях о войне", "quiz_2_0"),
+        ],
+        "explain_ok": "Безупречно! Огонь маркирует иллюзию Тедди Дэниелса, а вода всегда возвращает жестокую реальность.",
+    },
+]
+
+SECRET_FACTS = [
+    "<b>Скрытая улика · «Рассвет жатвы»</b>\nВ книге Сьюзен Коллинз пропаганда Капитолия полностью перекраивает хронологию 50-й арены: зрителям показывают триумфальную нарезку, вырезая настоящую историю двойника Лу-Лу и бунт трибутов.",
+    "<b>Скрытая улика · «Во все тяжкие» [62 Sm]</b>\nВ сериале ровно 62 эпизода. 62-й элемент таблицы Менделеева — Самарий (Sm), изотоп которого в медицине используют для облегчения боли при онкологии лёгких.",
+    "<b>Скрытая улика · «Бойцовский клуб»</b>\nДо официального появления Тайлера Дёрдена Дэвид Финчер четырежды вклеивает его фигуру ровно на один плёночный кадр (1/24 секунды) за спиной Рассказчика.",
+]
+
+def send_pick_menu(chat_id, msg_id=None):
+    txt = "<b>ПОДБОР КАРТИНЫ НА ВЕЧЕР</b>\nВыберите атмосферу сегодняшнего сеанса — куратор выдаст проверенную рекомендацию с разбором скрытой детали:"
+    kb = {"inline_keyboard": [
+        [{"text": "Психологический триллер с двойным дном", "callback_data": "pick_thriller_0"}],
+        [{"text": "Большая научная фантастика", "callback_data": "pick_scifi_0"}],
+        [{"text": "Вселенная Панема и 50-х Игр", "callback_data": "pick_arena_0"}],
+        [{"text": "Синхронный выбор вдвоём (Mini App)", "url": "https://t.me/kod_neiro_post_bot/club"}],
+    ]}
+    if msg_id:
+        tg("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+    else:
+        tg("sendMessage", {"chat_id": chat_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+
+def send_quiz_step(chat_id, step=0, score=0, msg_id=None, prefix=""):
+    if step >= len(QUIZ_QUESTIONS):
+        rank = "Хранитель 35mm канона" if score == 3 else ("Насмотренный зритель" if score == 2 else "Гость ночного зала")
+        txt = (
+            f"{prefix}<b>ТЕСТ ЗАВЕРШЁН · РЕЗУЛЬТАТ: {score} ИЗ 3</b>\n"
+            f"Ваш статус: <b>{rank}</b>.\n\n"
+            f"Полный слепой тест по стоп-кадрам с выдачей именного сертификата для Stories доступен внутри клуба."
+        )
+        kb = {"inline_keyboard": [
+            [{"text": "Пройти тест заново", "callback_data": "quiz_start"}],
+            [{"text": "Подобрать фильм на вечер", "callback_data": "pick_menu"}],
+            [{"text": "Открыть Приватный Клуб", "url": "https://t.me/kod_neiro_post_bot/club"}],
+        ]}
+        if msg_id:
+            tg("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+        else:
+            tg("sendMessage", {"chat_id": chat_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+        return True
+
+    qobj = QUIZ_QUESTIONS[step]
+    txt = (prefix + "\n\n" if prefix else "") + qobj["q"]
+    kb = {"inline_keyboard": [
+        [{"text": label, "callback_data": f"qans_{step}_{score}_{1 if code.endswith('_1') else 0}"}]
+        for (label, code) in qobj["opts"]
+    ]}
+    if msg_id:
+        tg("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+    else:
+        tg("sendMessage", {"chat_id": chat_id, "text": txt, "parse_mode": "HTML", "reply_markup": kb})
+    return False
+
+def send_secret_fact(chat_id, idx=0, msg_id=None):
+    fact = SECRET_FACTS[idx % len(SECRET_FACTS)]
+    next_idx = (idx + 1) % len(SECRET_FACTS)
+    kb = {"inline_keyboard": [
+        [{"text": "Следующая скрытая улика", "callback_data": f"fact_{next_idx}"}],
+        [{"text": "Открыть все засекреченные досье", "url": "https://t.me/kod_neiro_post_bot/club?startapp=vault"}],
+    ]}
+    if msg_id:
+        tg("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": fact, "parse_mode": "HTML", "reply_markup": kb})
+    else:
+        tg("sendMessage", {"chat_id": chat_id, "text": fact, "parse_mode": "HTML", "reply_markup": kb})
+
 def send_welcome(chat_id, param=""):
     blocks = load_blocks()
     url = WEBAPP_URL
@@ -273,7 +383,14 @@ def send_welcome(chat_id, param=""):
     kb = {
         "inline_keyboard": [
             [{"text": "Войти в Приватный Клуб", "web_app": {"url": url}}],
-            [{"text": "Канал «Ночной Сеанс»", "url": "https://t.me/nochnoiseans"}],
+            [
+                {"text": "Подобрать фильм в чате", "callback_data": "pick_menu"},
+                {"text": "Кино-тест (3 вопроса)", "callback_data": "quiz_start"},
+            ],
+            [
+                {"text": "Скрытая улика кадра", "callback_data": "fact_0"},
+                {"text": "Канал «Ночной Сеанс»", "url": "https://t.me/nochnoiseans"},
+            ],
         ]
     }
     tg("sendPhoto", {
@@ -291,9 +408,61 @@ def main():
     print("[worker v3.2] Started 24/7 Stars + AdsGram Hybrid polling...", flush=True)
 
     while time.time() - start_ts < max_run:
-        res = tg("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message", "pre_checkout_query"]}, timeout=35)
+        res = tg("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message", "callback_query", "pre_checkout_query"]}, timeout=35)
         for upd in res.get("result", []):
             offset = upd["update_id"] + 1
+            if "callback_query" in upd:
+                cq = upd["callback_query"]
+                cq_id = cq["id"]
+                cmsg = cq.get("message") or {}
+                c_chat = (cmsg.get("chat") or {}).get("id")
+                c_mid = cmsg.get("message_id")
+                c_uid = (cq.get("from") or {}).get("id", c_chat)
+                data = cq.get("data") or ""
+                tg("answerCallbackQuery", {"callback_query_id": cq_id})
+                if not c_chat:
+                    continue
+                if data == "pick_menu":
+                    send_pick_menu(c_chat)
+                elif data.startswith("pick_"):
+                    _, genre, s_idx = data.split("_")
+                    arr = CURATED_PICKS.get(genre, CURATED_PICKS["thriller"])
+                    idx = int(s_idx) % len(arr)
+                    title, desc = arr[idx]
+                    nxt = (idx + 1) % len(arr)
+                    kb = {"inline_keyboard": [
+                        [{"text": "Следующая картина в этом жанре", "callback_data": f"pick_{genre}_{nxt}"}],
+                        [{"text": "Сменить атмосферу", "callback_data": "pick_menu"}],
+                        [{"text": "Выбрать вдвоём в Mini App", "url": "https://t.me/kod_neiro_post_bot/club"}],
+                    ]}
+                    tg("editMessageText", {
+                        "chat_id": c_chat,
+                        "message_id": c_mid,
+                        "text": f"<b>РЕКОМЕНДАЦИЯ КУРАТОРА</b>\n\n<b>{title}</b>\n{desc}",
+                        "parse_mode": "HTML",
+                        "reply_markup": kb,
+                    })
+                elif data == "quiz_start":
+                    send_quiz_step(c_chat, 0, 0)
+                elif data.startswith("qans_"):
+                    _, stp, scr, ok = data.split("_")
+                    stp_i, scr_i, ok_i = int(stp), int(scr), int(ok)
+                    new_scr = scr_i + ok_i
+                    note = "✅ " + QUIZ_QUESTIONS[stp_i]["explain_ok"] if ok_i else "❌ Не совсем! " + QUIZ_QUESTIONS[stp_i]["explain_ok"]
+                    done = send_quiz_step(c_chat, stp_i + 1, new_scr, c_mid, note + "\n\n")
+                    if done:
+                        blocks = load_blocks()
+                        if blocks.get("bot_block"):
+                            send_adsgram_bot_ad(c_chat, c_uid, blocks["bot_block"])
+                elif data.startswith("fact_"):
+                    idx = int(data.split("_")[1])
+                    send_secret_fact(c_chat, idx)
+                    if idx == 1:
+                        blocks = load_blocks()
+                        if blocks.get("bot_block"):
+                            send_adsgram_bot_ad(c_chat, c_uid, blocks["bot_block"])
+                continue
+
             if "pre_checkout_query" in upd:
                 tg("answerPreCheckoutQuery", {"pre_checkout_query_id": upd["pre_checkout_query"]["id"], "ok": True})
                 continue
@@ -347,6 +516,19 @@ def main():
 
             if uid == OWNER_ID and text.lower().startswith("/cash"):
                 send_owner_cash_hub(chat_id)
+                continue
+
+            if text.startswith("/pick"):
+                send_pick_menu(chat_id)
+                continue
+            if text.startswith("/quiz"):
+                send_quiz_step(chat_id, 0, 0)
+                continue
+            if text.startswith("/fact"):
+                send_secret_fact(chat_id, int(time.time()) % 3)
+                blocks = load_blocks()
+                if blocks.get("bot_block"):
+                    send_adsgram_bot_ad(chat_id, uid, blocks["bot_block"])
                 continue
 
             if text.startswith("/start"):
