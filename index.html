@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="monetag" content="75a137083b1c408e9398f919ec255a63" />
   <title>НОЧНОЙ СЕАНС · Private Cinema Club</title>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     @font-face {
@@ -1115,6 +1117,25 @@
       founder_sub_99: "https://t.me/$Ird6cbmveEj-GgAAUiZtYTNRYUw",
       syndicate_350: "https://t.me/$c2vXNbmveEj_GgAAy6tILBHe8go"
     };
+
+    
+    // AdsGram Rewarded Ad Engine (USDT on TON)
+    const ADSGRAM_BLOCK_ID = new URLSearchParams(window.location.search).get("block") || localStorage.getItem("ns_adsgram_block") || "";
+    let adController = null;
+    if (ADSGRAM_BLOCK_ID && window.Adsgram) {
+      try { adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch (e) {}
+    }
+    async function watchRewardedAdUnlock(targetKey) {
+      if (adController) {
+        try {
+          await adController.show();
+          if (targetKey === "couple") { entitlements.couple = true; openCoupleProfileSheet(); }
+          else if (targetKey === "vault") { entitlements.vault = true; applyEntitlementsUI(); closeSheet(); }
+          return;
+        } catch (e) {}
+      }
+      buyStarsProduct(targetKey === "couple" ? "couple_25" : "vault_49");
+    }
 
     let entitlements = {
       couple: localStorage.getItem("ns_ent_couple") === "1",
