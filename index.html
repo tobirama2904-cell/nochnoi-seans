@@ -1126,7 +1126,9 @@
     }
 
     // AdsGram Rewarded Ad Engine (USDT on TON)
-    const ADSGRAM_BLOCK_ID = new URLSearchParams(window.location.search).get("block") || localStorage.getItem("ns_adsgram_block") || "";
+    const ADSGRAM_BLOCK_ID = new URLSearchParams(window.location.search).get("block") || "62998";
+    const ADSGRAM_INT_BLOCK_ID = "int-62999";
+    const ADSGRAM_TASK_BLOCK_ID = "task-63000";
     let adController = null;
     if (ADSGRAM_BLOCK_ID && window.Adsgram) {
       try { adController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }); } catch (e) {}

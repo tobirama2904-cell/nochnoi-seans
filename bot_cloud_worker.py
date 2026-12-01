@@ -21,8 +21,8 @@ def load_blocks():
         except Exception:
             pass
     return {
-        "tma_block": os.environ.get("ADSGRAM_TMA_BLOCK", ""),
-        "bot_block": os.environ.get("ADSGRAM_BOT_BLOCK", ""),
+        "tma_block": os.environ.get("ADSGRAM_TMA_BLOCK", "62998"),
+        "bot_block": os.environ.get("ADSGRAM_BOT_BLOCK", "63002"),
     }
 
 def save_blocks(data):
