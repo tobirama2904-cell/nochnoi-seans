@@ -26,7 +26,7 @@ POSTS = [
             "Полное интерактивное досье по семи скрытым уликам Эшклиффа открыто в архиве клуба."
         ),
         "btn": "Открыть Архив Эшклифф",
-        "url": f"https://t.me/{BOT_USER}?start=dossier"
+        "url": f"https://t.me/{BOT_USER}/club?startapp=vault"
     },
     {
         "img": "interstellar.jpg",
@@ -36,7 +36,7 @@ POSTS = [
             "Подберите идеальный фильм на сегодняшний вечер вдвоём без долгих споров внутри закрытого клуба."
         ),
         "btn": "Синхронизировать парный сеанс",
-        "url": f"https://t.me/{BOT_USER}?start=club"
+        "url": f"https://t.me/{BOT_USER}/club"
     },
     {
         "img": "dune3.jpg",
@@ -46,7 +46,7 @@ POSTS = [
             "Засекреченное досье №019 по финалу трилогии Дени Вильнёва доступно резидентам клуба."
         ),
         "btn": "Открыть Досье №019",
-        "url": f"https://t.me/{BOT_USER}?start=dossier"
+        "url": f"https://t.me/{BOT_USER}/club?startapp=vault"
     },
     {
         "img": "fight_club.jpg",
@@ -56,7 +56,7 @@ POSTS = [
             "Проверьте, насколько точно вы считываете культовое кино по одному немому кадру за 6 секунд."
         ),
         "btn": "Проверить свой Кино-Индекс",
-        "url": f"https://t.me/{BOT_USER}?start=club"
+        "url": f"https://t.me/{BOT_USER}/club"
     },
     {
         "img": "doomsday.jpg",
@@ -66,7 +66,7 @@ POSTS = [
             "Разбор протокола №026 уже загружен в закрытый сейф клуба."
         ),
         "btn": "Войти в закрытый сейф",
-        "url": f"https://t.me/{BOT_USER}?start=dossier"
+        "url": f"https://t.me/{BOT_USER}/club?startapp=vault"
     },
     {
         "img": "inception.jpg",
@@ -76,7 +76,7 @@ POSTS = [
             "Проверьте совместимость вашего кино-вкуса в паре и откройте закрытый ночной сет-лист."
         ),
         "btn": "Открыть психо-профиль пары",
-        "url": f"https://t.me/{BOT_USER}?start=club"
+        "url": f"https://t.me/{BOT_USER}/club"
     },
 ]
 
