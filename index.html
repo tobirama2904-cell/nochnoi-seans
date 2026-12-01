@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>НОЧНОЙ СЕАНС · Private Cinema Club</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @font-face {
+      font-family: 'Cormorant';
+      src: url('./fonts/cormorant.ttf') format('truetype');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Manrope';
+      src: url('./fonts/manrope.ttf') format('truetype');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Unbounded';
+      src: url('./fonts/unbounded.ttf') format('truetype');
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #040405;
+      --surface: #0B0B0E;
+      --surface-elevated: #121217;
+      --glass: rgba(15, 15, 19, 0.82);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --ivory: #F3F0EA;
+      --silver: #8E8E96;
+      --muted: #52525B;
+      --champagne: #CFC2AE;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ivory);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle tactile 35mm optical grain */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .app {
+      position: relative;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    /* Minimal Architectural Header */
+    .topbar {
+      height: 56px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--ivory);
+      text-transform: uppercase;
+    }
+    .brand-meta {
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--silver);
+      text-transform: uppercase;
+    }
+
+    .pair-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ivory);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+    .pair-trigger:active {
+      transform: scale(0.97);
+      background: var(--surface-elevated);
+    }
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--champagne);
+      box-shadow: 0 0 8px rgba(207, 194, 174, 0.7);
+    }
+
+    /* Views */
+    .viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      padding: 14px 16px 96px;
+      overflow-y: auto;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.26s var(--ease-out), transform 0.26s var(--ease-out);
+      scrollbar-width: none;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* SCREEN 1: СЕАНС (Full-bleed Deck) */
+    .screen-seans {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: 92px;
+    }
+
+    .deck-stage {
+      position: relative;
+      flex: 1;
+      min-height: 380px;
+      margin-bottom: 14px;
+    }
+
+    .card-underlay {
+      position: absolute;
+      inset: 8px 10px -4px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      transform: scale(0.965);
+      opacity: 0.55;
+      overflow: hidden;
+      pointer-events: none;
+      transition: transform 0.3s var(--ease-out);
+    }
+    .card-underlay img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.45) contrast(1.05);
+    }
+
+    .film-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #08080A;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      touch-action: none;
+      cursor: grab;
+      will-change: transform;
+    }
+    .film-card:active { cursor: grabbing; }
+
+    .film-poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transition: transform 0.6s var(--ease-out);
+    }
+
+    .film-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 4, 5, 0.48) 0%,
+        rgba(4, 4, 5, 0.0) 24%,
+        rgba(4, 4, 5, 0.18) 52%,
+        rgba(4, 4, 5, 0.88) 78%,
+        rgba(4, 4, 5, 0.98) 100%
+      );
+      pointer-events: none;
+    }
+
+    .card-top-meta {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .serial-tag {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: rgba(243, 240, 234, 0.82);
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 8, 10, 0.62);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Editorial Drag Stamps */
+    .drag-stamp {
+      position: absolute;
+      top: 64px;
+      padding: 7px 14px;
+      border: 1.5px solid var(--ivory);
+      border-radius: 6px;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: rgba(4, 4, 5, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .stamp-select {
+      left: 20px;
+      color: var(--ivory);
+      border-color: var(--ivory);
+      transform: rotate(-8deg);
+    }
+    .stamp-pass {
+      right: 20px;
+      color: var(--silver);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: rotate(8deg);
+    }
+
+    .card-editorial {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      z-index: 4;
+    }
+    .film-kicker {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--champagne);
+      margin-bottom: 6px;
+    }
+    .film-title {
+      font-family: 'Cormorant', Georgia, serif;
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      color: var(--ivory);
+      margin-bottom: 10px;
+    }
+    .film-note {
+      font-size: 13px;
+      line-height: 1.46;
+      color: rgba(243, 240, 234, 0.76);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .film-specs {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+    .spec-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    /* Ergonomic Thumb Controls */
+    .deck-controls {
+      display: grid;
+      grid-template-columns: 48px 54px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 48px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ivory);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-out), background 0.2s;
+    }
+    .icon-btn.lg { height: 52px; }
+    .icon-btn:active {
+      transform: scale(0.93);
+      background: var(--surface-elevated);
+    }
+    .primary-select-btn {
+      height: 52px;
+      border-radius: 999px;
+      background: var(--ivory);
+      color: #050506;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-out), opacity 0.2s;
+    }
+    .primary-select-btn:active {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+
+    /* SCREEN 2: ДОСЬЕ (Classified Archive Story) */
+    .section-eyebrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: var(--silver);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .dossier-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      margin-bottom: 18px;
+      background: var(--surface);
+    }
+    .dossier-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .dossier-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4,4,5,0.28) 0%, transparent 40%, rgba(4,4,5,0.72) 100%);
+    }
+    .timecode-overlay {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.14em;
+      color: rgba(243, 240, 234, 0.78);
+      z-index: 2;
+    }
+
+    .chapter-rail {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .chapter-seg {
+      flex: 1;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: background 0.3s;
+    }
+    .chapter-seg.done { background: var(--champagne); }
+
+    .editorial-h2 {
+      font-family: 'Cormorant', Georgia, serif;
+      font-size: 31px;
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+    }
+    .editorial-lead {
+      font-size: 13.5px;
+      line-height: 1.54;
+      color: rgba(243, 240, 234, 0.76);
+      margin-bottom: 18px;
+    }
+
+    .choice-stack {
+      border-top: 1px solid var(--line);
+    }
+    .choice-row {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      padding: 15px 4px;
+      display: grid;
+      grid-template-columns: 32px 1fr 20px;
+      align-items: center;
+      text-align: left;
+      color: var(--ivory);
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+    .choice-row:active { background: rgba(255, 255, 255, 0.03); }
+    .choice-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+    .choice-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      padding-right: 10px;
+    }
+    .choice-row.correct .choice-num,
+    .choice-row.correct .choice-label { color: var(--ivory); }
+    .choice-row.correct {
+      background: rgba(207, 194, 174, 0.08);
+      padding-left: 10px;
+      padding-right: 10px;
+      border-radius: 8px;
+    }
+    .choice-row.dimmed { opacity: 0.36; }
+
+    .verdict-panel {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      display: none;
+    }
+    .verdict-panel.show { display: block; }
+    .verdict-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(243, 240, 234, 0.85);
+      margin-bottom: 14px;
+    }
+
+    /* SCREEN 3: ИНДЕКС (35mm Blind Frame Connoisseur) */
+    .index-header-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .index-score {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ivory);
+    }
+    .index-caption {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+    .timer-track {
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.09);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: var(--champagne);
+      transform-origin: left center;
+      transition: transform 0.1s linear;
+    }
+
+    /* Certificate Card */
+    .certificate-box {
+      padding: 24px 20px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #111115 0%, #070709 100%);
+      border: 1px solid rgba(207, 194, 174, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      margin-top: 8px;
+    }
+    .cert-rank {
+      font-family: 'Cormorant', Georgia, serif;
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.02;
+      margin: 12px 0 8px;
+    }
+
+    /* SCREEN 4: РЕЗИДЕНТ (Matte Black Titanium Pass + Privileges) */
+    .titanium-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.62 / 1;
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 55%),
+        linear-gradient(135deg, #16161B 0%, #0A0A0D 52%, #131318 100%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+    .titanium-card::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      right: -20%;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 1px solid rgba(207, 194, 174, 0.12);
+      pointer-events: none;
+    }
+    .pass-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .pass-issuer {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      color: var(--ivory);
+    }
+    .pass-tier {
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--champagne);
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(207, 194, 174, 0.3);
+    }
+    .pass-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .pass-holder-label {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--silver);
+      margin-bottom: 4px;
+    }
+    .pass-serial {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--ivory);
+    }
+    .pass-metrics {
+      display: flex;
+      gap: 16px;
+      text-align: right;
+    }
+    .metric-val {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 12px;
+      color: var(--ivory);
+    }
+
+    .privilege-group-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--silver);
+      margin-bottom: 8px;
+    }
+
+    .priv-list {
+      border-top: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+    .priv-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 2px;
+      display: grid;
+      grid-template-columns: 36px 1fr 20px;
+      align-items: center;
+      text-align: left;
+      color: var(--ivory);
+      cursor: pointer;
+    }
+    .priv-item:active { opacity: 0.72; }
+    .priv-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      color: var(--champagne);
+    }
+    .priv-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 3px;
+      color: var(--ivory);
+    }
+    .priv-desc {
+      font-size: 12px;
+      color: var(--silver);
+      line-height: 1.38;
+    }
+
+    /* Floating Frosted iOS Dock */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 428px;
+      height: 62px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(32px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 50;
+    }
+    .dock-tab {
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      color: var(--silver);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+    }
+    .dock-tab span {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .dock-tab.active {
+      color: var(--ivory);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Frosted Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s var(--ease-out);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      background: #0D0D11;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 22px calc(28px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform 0.32s var(--ease-out);
+    }
+    .sheet-backdrop.open .sheet {
+      transform: translateY(0);
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      margin: 0 auto 18px;
+    }
+    .sheet-kicker {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--champagne);
+      margin-bottom: 8px;
+    }
+    .sheet-title {
+      font-family: 'Cormorant', Georgia, serif;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.04;
+      margin-bottom: 10px;
+    }
+    .sheet-body {
+      font-size: 13.5px;
+      line-height: 1.52;
+      color: rgba(243, 240, 234, 0.76);
+      margin-bottom: 18px;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: #060608;
+      border: 1px solid var(--line-strong);
+      color: var(--ivory);
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+      user-select: text;
+    }
+    .field-input:focus { border-color: var(--champagne); }
+
+    .btn-ivory {
+      width: 100%;
+      height: 50px;
+      border-radius: 999px;
+      background: var(--ivory);
+      color: #050506;
+      border: none;
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-ghost {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--silver);
+      border: 1px solid var(--line);
+      font-family: 'Manrope', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .code-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #060608;
+      border: 1px solid var(--line-strong);
+      margin-bottom: 14px;
+    }
+    .code-val {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.12em;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Minimal Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-title" id="brandNameLabel">НОЧНОЙ СЕАНС</div>
+        <div class="brand-meta" id="brandHandleLabel">PRIVATE CINEMA CLUB</div>
+      </div>
+      <button class="pair-trigger" onclick="openPairSheet()">
+        <span class="live-dot"></span>
+        <span id="roomCodeBadge">ПАРНЫЙ · NS-042</span>
+      </button>
+    </header>
+
+    <main class="viewport">
+      <!-- SCREEN 1: СЕАНС -->
+      <section id="screen-seans" class="screen screen-seans active">
+        <div class="deck-stage">
+          <div class="card-underlay">
+            <img id="nextPosterImg" src="./posters/interstellar.jpg" alt="" />
+          </div>
+
+          <article class="film-card" id="activeFilmCard">
+            <img id="activePosterImg" class="film-poster" src="./posters/dune.jpg" alt="" />
+            <div class="film-vignette"></div>
+
+            <div class="card-top-meta">
+              <span class="serial-tag" id="cardCounterTag">01 / 08</span>
+              <span class="serial-tag" id="cardFormatTag">IMAX 70MM</span>
+            </div>
+
+            <div class="drag-stamp stamp-select" id="stampSelect">В ПРОГРАММУ</div>
+            <div class="drag-stamp stamp-pass" id="stampPass">ПРОПУСК</div>
+
+            <div class="card-editorial" onclick="openDossierModal()">
+              <div class="film-kicker" id="filmKicker">ДЕНИ ВИЛЬНЁВ · 2024</div>
+              <h1 class="film-title" id="filmTitle">Дюна: Часть вторая</h1>
+              <p class="film-note" id="filmNote">Путь мессии среди песков Арракиса, где пророчество становится самым опасным оружием империи.</p>
+              <div class="film-specs">
+                <span id="filmRuntime">166 МИН</span>
+                <span class="spec-dot"></span>
+                <span id="filmRating">ИНДЕКС 9.1</span>
+                <span class="spec-dot"></span>
+                <span>ДОСЬЕ</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="deck-controls">
+          <button class="icon-btn" onclick="rewindCard()" aria-label="Назад">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button class="icon-btn lg" onclick="triggerSwipe(false)" aria-label="Пропустить">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <button class="primary-select-btn" onclick="triggerSwipe(true)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>В сеанс</span>
+          </button>
+          <button class="icon-btn" onclick="openDossierModal()" aria-label="О фильме">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ДОСЬЕ (Рассвет Жатвы) -->
+      <section id="screen-dossier" class="screen">
+        <div class="section-eyebrow">
+          <span>АРХИВ КАПИТОЛИЯ · №050</span>
+          <span id="chapterCounter">ГЛАВА I / III</span>
+        </div>
+
+        <div class="chapter-rail">
+          <div class="chapter-seg done" id="seg0"></div>
+          <div class="chapter-seg" id="seg1"></div>
+          <div class="chapter-seg" id="seg2"></div>
+        </div>
+
+        <div class="dossier-frame">
+          <img id="dossierImg" src="./posters/sotr_haymitch.jpg" alt="" />
+          <div class="timecode-overlay">
+            <span id="dossierReel">REEL 50A · ДИСТРИКТ 12</span>
+            <span>35MM ARCHIVE</span>
+          </div>
+        </div>
+
+        <h2 class="editorial-h2" id="dossierTitle">Утро двойной Жатвы</h2>
+        <p class="editorial-lead" id="dossierLead">Вторая Квартальная Бойня удваивает квоту трибутов до сорока восьми человек. На площади Дистрикта 12 шестнадцатилетний Хеймитч Эбернети понимает, что камеры Плутарха Хевенсби ищут любую слабость.</p>
+
+        <div class="choice-stack" id="dossierChoices"></div>
+
+        <div class="verdict-panel" id="dossierVerdict">
+          <p class="verdict-text" id="dossierVerdictText"></p>
+          <button class="btn-ivory" id="dossierNextBtn" onclick="advanceDossier()">Следующая глава</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: ИНДЕКС (Blind 35mm Frame Challenge) -->
+      <section id="screen-index" class="screen">
+        <div class="index-header-card">
+          <div>
+            <div class="index-caption">КИНО-ИНДЕКС РЕЗИДЕНТА</div>
+            <div class="index-score" id="eloScore">1 480</div>
+          </div>
+          <div class="index-caption" id="frameStepLabel">КАДР 01 / 04</div>
+        </div>
+
+        <div id="duelActiveStage">
+          <div class="timer-track">
+            <div class="timer-bar" id="duelTimerBar"></div>
+          </div>
+
+          <div class="dossier-frame">
+            <img id="duelFrameImg" src="./posters/duel_lighthouse.jpg" alt="" />
+            <div class="timecode-overlay">
+              <span>BLIND 35MM PRINT</span>
+              <span id="duelSecLabel">06.0 SEC</span>
+            </div>
+          </div>
+
+          <div class="privilege-group-title">ОПРЕДЕЛИТЕ КАРТИНУ ПО КАДРУ</div>
+          <div class="choice-stack" id="duelOptionsStack"></div>
+        </div>
+
+        <div id="duelCertStage" style="display:none;">
+          <div class="certificate-box">
+            <div class="sheet-kicker">СЕРТИФИКАТ НАСМОТРЕННОСТИ</div>
+            <div class="cert-rank" id="certRankTitle">Индекс 1 760 · Высшая лига</div>
+            <p class="sheet-body" id="certRankBody">Вы безошибочно считываете световую драматургию и оптику современной классики. Результат выше 94% зрителей клуба.</p>
+            <button class="btn-ivory" onclick="shareStatusCert()">Поделиться статусом</button>
+            <button class="btn-ghost" onclick="restartDuel()">Пройти новую серию кадров</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: РЕЗИДЕНТ (Black Titanium Card & Syndicate) -->
+      <section id="screen-club" class="screen">
+        <div class="titanium-card">
+          <div class="pass-top">
+            <div>
+              <div class="pass-issuer" id="cardClubTitle">НОЧНОЙ СЕАНС</div>
+              <div class="brand-meta" style="margin-top:3px;">PRIVATE SCREENING SYNDICATE</div>
+            </div>
+            <span class="pass-tier">FOUNDER PASS</span>
+          </div>
+
+          <div class="pass-bottom">
+            <div>
+              <div class="pass-holder-label">РЕЗИДЕНТ КЛУБА</div>
+              <div class="pass-serial" id="residentSerial">NS · 0042 · VIP</div>
+            </div>
+            <div class="pass-metrics">
+              <div>
+                <div class="pass-holder-label">ВЫБРАНО</div>
+                <div class="metric-val" id="savedCountMetric">0</div>
+              </div>
+              <div>
+                <div class="pass-holder-label">ИНДЕКС</div>
+                <div class="metric-val" id="clubIndexMetric">1 480</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="privilege-group-title">КЛУБНЫЕ ПРИВИЛЕГИИ</div>
+        <div class="priv-list">
+          <button class="priv-item" onclick="openQuotaSheet()">
+            <div class="priv-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            </div>
+            <div>
+              <div class="priv-title">Закрытые квоты онлайн-кинотеатров</div>
+              <div class="priv-desc">До 60 дней полного доступа без оплаты по партнёрской квоте клуба</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button class="priv-item" onclick="shareClubPass()">
+            <div class="priv-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+            </div>
+            <div>
+              <div class="priv-title">Гостевой инвайт-пропуск</div>
+              <div class="priv-desc">Приглашение второго зрителя с синхронизацией вашей вечерней программы</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button class="priv-item" onclick="openOfficialChannel()">
+            <div class="priv-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </div>
+            <div>
+              <div class="priv-title">Основной канал клуба · @nochnoiseans</div>
+              <div class="priv-desc">Ежедневные закрытые разборы, архивные кадры 4K и анонсы премьер</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button class="priv-item" onclick="openSyndicateSheet()">
+            <div class="priv-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <div>
+              <div class="priv-title">Синдикат для владельцев каналов</div>
+              <div class="priv-desc">Подключение платформы к вашему Telegram-каналу (RevShare 50/50 или White-Label)</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Frosted Bottom Dock -->
+    <nav class="floating-dock">
+      <button class="dock-tab active" onclick="switchTab('seans', this)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 15h6"/></svg>
+        <span>Сеанс</span>
+      </button>
+      <button class="dock-tab" onclick="switchTab('dossier', this)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Досье</span>
+      </button>
+      <button class="dock-tab" onclick="switchTab('index', this)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Индекс</span>
+      </button>
+      <button class="dock-tab" onclick="switchTab('club', this)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/></svg>
+        <span>Резидент</span>
+      </button>
+    </nav>
+
+    <!-- Universal iOS Bottom Sheet -->
+    <div class="sheet-backdrop" id="sheetBackdrop" onclick="handleBackdropClick(event)">
+      <div class="sheet" id="sheetContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#040405");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#040405");
+    }
+
+    function haptic(type) {
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (type === "select") tg.HapticFeedback.selectionChanged();
+          else tg.HapticFeedback.impactOccurred("light");
+        }
+      } catch (e) {}
+    }
+
+    // Dynamic White-Label Branding (?brand=...&handle=...)
+    (function initBrand() {
+      const p = new URLSearchParams(window.location.search);
+      const b = p.get("brand");
+      const h = p.get("handle");
+      if (b) {
+        document.getElementById("brandNameLabel").textContent = b.toUpperCase();
+        document.getElementById("cardClubTitle").textContent = b.toUpperCase();
+        document.title = b + " · Private Cinema Club";
+      }
+      if (h) {
+        document.getElementById("brandHandleLabel").textContent = h.toUpperCase() + " · PRIVATE CLUB";
+      }
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const uid = String(tg.initDataUnsafe.user.id).slice(-4);
+        document.getElementById("residentSerial").textContent = "NS · " + uid + " · VIP";
+      }
+    })();
+
+    const FILMS = [
+      {
+        id: "dune",
+        title: "Дюна: Часть вторая",
+        kicker: "ДЕНИ ВИЛЬНЁВ · 2024",
+        format: "IMAX 70MM",
+        runtime: "166 МИН",
+        rating: "ИНДЕКС 9.1",
+        img: "./posters/dune.jpg",
+        note: "Путь мессии среди песков Арракиса, где древнее пророчество превращается в самое расчётливое оружие империи.",
+        curator: "Эталонный масштаб современного кино. Смотреть в полной темноте с максимальной динамикой звука: сцены на Харконнен-арене и песчаный рейд сняты на оптику Panavision System 65."
+      },
+      {
+        id: "interstellar",
+        title: "Интерстеллар",
+        kicker: "КРИСТОФЕР НОЛАН · 2014",
+        format: "70MM FILM",
+        runtime: "169 МИН",
+        rating: "ИНДЕКС 9.3",
+        img: "./posters/interstellar.jpg",
+        note: "Горизонт событий чёрной дыры Гаргантюа, где один час на водной планете стоит двадцати трёх земных лет тишины.",
+        curator: "Физически достоверный расчёт гравитационного линзирования Кипа Торна и органный саундтрек Ханса Циммера, превращающий научную фантастику в личную исповедь."
+      },
+      {
+        id: "shutter",
+        title: "Остров проклятых",
+        kicker: "МАРТИН СКОРСЕЗЕ · 2010",
+        format: "35MM NOIR",
+        runtime: "138 МИН",
+        rating: "ИНДЕКС 8.9",
+        img: "./posters/shutter.jpg",
+        note: "Закрытая клиника Эшклифф на скалистом острове и исчезновение пациентки из запертой изнутри палаты.",
+        curator: "Каждый повторный просмотр меняет смысл взглядов напарника и врачей: идеальный психологический лабиринт для позднего ночного сеанса вдвоём."
+      },
+      {
+        id: "breaking_bad",
+        title: "Во все тяжкие: Финал",
+        kicker: "ВИНС ГИЛЛИГАН · АРХИВ",
+        format: "KODAK 35MM",
+        runtime: "5 СЕЗОНОВ",
+        rating: "ИНДЕКС 9.6",
+        img: "./posters/breaking_bad.jpg",
+        note: "Безупречная химия превращения тихого школьного учителя в архитектора собственной империи.",
+        curator: "Редчайший случай в истории телевидения, где напряжение растёт по экспоненте до самой последней секунды серии Felina без единого проходного эпизода."
+      },
+      {
+        id: "fight_club",
+        title: "Бойцовский клуб",
+        kicker: "ДЭВИД ФИНЧЕР · 1999",
+        format: "SUPER 35",
+        runtime: "139 МИН",
+        rating: "ИНДЕКС 9.0",
+        img: "./posters/fight_club.jpg",
+        note: "Бессонница эпохи потребления, подпольное братство и чужой голос в голове, который оказывается твоим собственным.",
+        curator: "До появления Тайлера Дёрдена в кадре Финчер спрятал четыре одиночных кадра длительностью 1/24 секунды — зритель видит его раньше, чем осознаёт."
+      },
+      {
+        id: "batman",
+        title: "Бэтмен",
+        kicker: "МЭТТ РИВЗ · 2022",
+        format: "ANAMORPHIC",
+        runtime: "176 МИН",
+        rating: "ИНДЕКС 8.6",
+        img: "./posters/batman.jpg",
+        note: "Дождливый неонуар в духе «Семи» Финчера: Готэм как место преступления, где детектив идёт по следу Загадочника.",
+        curator: "Оператор Грег Фрейзер намеренно использовал расфокусированные анаморфотные объективы, чтобы ночной дождь и неон ощущались тактильно."
+      },
+      {
+        id: "peaky",
+        title: "Острые козырьки",
+        kicker: "СТИВЕН НАЙТ · БИРМИНГЕМ",
+        format: "ARCHIVE HD",
+        runtime: "6 СЕЗОНОВ",
+        rating: "ИНДЕКС 8.8",
+        img: "./posters/peaky.jpg",
+        note: "Индустриальный дым послевоенного Бирмингема и холодная партия Томаса Шелби против целой империи.",
+        curator: "Гипнотический ритм Киллиана Мёрфи и выверенная светотень каждого кадра, превратившие историческую криминальную драму в высокую эстетику."
+      },
+      {
+        id: "odyssey",
+        title: "Одиссея",
+        kicker: "КРИСТОФЕР НОЛАН · ПРЕМЬЕРА 2026",
+        format: "IMAX FILM",
+        runtime: "ОЖИДАНИЕ",
+        rating: "ЗАКРЫТЫЙ ЛИСТ",
+        img: "./posters/odyssey.jpg",
+        note: "Возвращение сквозь штормовое Средиземноморье, снятое на новую облегчённую плёночную камеру IMAX.",
+        curator: "Главное кинособытие года: мифологический эпос Гомера, снятый на натуре без хромакея с Мэттом Дэймоном, Энн Хэтэуэй и Томом Холландом."
+      }
+    ];
+
+    let roomCode = "NS-" + Math.floor(1000 + Math.random() * 8999);
+    let partnerMask = 0b00010111; // Curated partner baseline; overridden when joining real partner room code
+    let myMask = 0;
+    let filmIdx = 0;
+    let savedFilms = [];
+
+    function parseRoomToken(raw) {
+      const clean = String(raw || "").trim().toUpperCase();
+      // Supports NS-4821 or NS4821_1F (with real partner bitmask!)
+      const parts = clean.split("_");
+      let base = parts[0];
+      if (!base.startsWith("NS-")) {
+        const digits = base.replace(/[^0-9]/g, "").slice(0, 4);
+        base = "NS-" + (digits || "4821");
+      }
+      if (parts[1]) {
+        const parsed = parseInt(parts[1], 16);
+        if (!isNaN(parsed) && parsed > 0) partnerMask = parsed;
+      } else {
+        const seed = parseInt(base.replace(/[^0-9]/g, ""), 10) || 42;
+        partnerMask = ((seed * 73) & 0xFF) | 0b00000011;
+      }
+      return base;
+    }
+
+    function encodeShareToken() {
+      const cleanDigits = roomCode.replace(/[^0-9]/g, "");
+      const maskHex = (myMask > 0 ? myMask : 0b00000111).toString(16).toUpperCase();
+      return "NS" + cleanDigits + "_" + maskHex;
+    }
+
+    async function bootSession() {
+      const p = new URLSearchParams(window.location.search);
+      // Also support Telegram WebApp start_param!
+      let joinParam = p.get("room") || "";
+      if (!joinParam && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+        const sp = tg.initDataUnsafe.start_param;
+        if (sp.startsWith("room_")) joinParam = sp.replace("room_", "");
+      }
+      if (joinParam) {
+        roomCode = parseRoomToken(joinParam);
+      } else {
+        const saved = localStorage.getItem("ns_room_code");
+        if (saved) roomCode = saved;
+        else localStorage.setItem("ns_room_code", roomCode);
+      }
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+      const startTab = p.get("tab") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param === "dossier" ? "dossier" : "");
+      renderDeck();
+      renderDossier(0);
+      renderDuelFrame(0, false);
+      if (startTab === "dossier") {
+        const tabs = document.querySelectorAll(".dock-tab");
+        if (tabs[1]) switchTab("dossier", tabs[1]);
+      }
+    }
+
+    function switchTab(id, btn) {
+      haptic("select");
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-" + id).classList.add("active");
+      document.querySelectorAll(".dock-tab").forEach(el => el.classList.remove("active"));
+      btn.classList.add("active");
+      if (id === "index" && duelIdx < DUEL_FRAMES.length) {
+        startDuelTimer();
+      } else {
+        stopDuelTimer();
+      }
+    }
+
+    function renderDeck() {
+      const cur = FILMS[filmIdx % FILMS.length];
+      const nxt = FILMS[(filmIdx + 1) % FILMS.length];
+      document.getElementById("activePosterImg").src = cur.img;
+      document.getElementById("nextPosterImg").src = nxt.img;
+      document.getElementById("cardCounterTag").textContent =
+        String((filmIdx % FILMS.length) + 1).padStart(2, "0") + " / " + String(FILMS.length).padStart(2, "0");
+      document.getElementById("cardFormatTag").textContent = cur.format;
+      document.getElementById("filmKicker").textContent = cur.kicker;
+      document.getElementById("filmTitle").textContent = cur.title;
+      document.getElementById("filmNote").textContent = cur.note;
+      document.getElementById("filmRuntime").textContent = cur.runtime;
+      document.getElementById("filmRating").textContent = cur.rating;
+    }
+
+    // Tactile Pointer Swipe Physics
+    const cardEl = document.getElementById("activeFilmCard");
+    const stampSel = document.getElementById("stampSelect");
+    const stampPass = document.getElementById("stampPass");
+    let dragStartX = 0, dragStartY = 0, dragDX = 0, isDragging = false;
+
+    cardEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".card-editorial")) return;
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragDX = 0;
+      cardEl.style.transition = "none";
+      cardEl.setPointerCapture(e.pointerId);
+    });
+
+    cardEl.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      dragDX = e.clientX - dragStartX;
+      const dy = (e.clientY - dragStartY) * 0.25;
+      const rot = dragDX * 0.045;
+      cardEl.style.transform = `translate3d(${dragDX}px, ${dy}px, 0) rotate(${rot}deg)`;
+      if (dragDX > 20) {
+        stampSel.style.opacity = Math.min(1, (dragDX - 20) / 75);
+        stampPass.style.opacity = 0;
+      } else if (dragDX < -20) {
+        stampPass.style.opacity = Math.min(1, (-dragDX - 20) / 75);
+        stampSel.style.opacity = 0;
+      } else {
+        stampSel.style.opacity = 0;
+        stampPass.style.opacity = 0;
+      }
+    });
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      stampSel.style.opacity = 0;
+      stampPass.style.opacity = 0;
+      if (dragDX > 85) {
+        triggerSwipe(true);
+      } else if (dragDX < -85) {
+        triggerSwipe(false);
+      } else {
+        cardEl.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
+        cardEl.style.transform = "translate3d(0,0,0) rotate(0deg)";
+      }
+    }
+    cardEl.addEventListener("pointerup", endDrag);
+    cardEl.addEventListener("pointercancel", endDrag);
+
+    async function triggerSwipe(liked) {
+      haptic("impact");
+      const cur = FILMS[filmIdx % FILMS.length];
+      const outX = liked ? 420 : -420;
+      const outRot = liked ? 14 : -14;
+      cardEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s";
+      cardEl.style.transform = `translate3d(${outX}px, 12px, 0) rotate(${outRot}deg)`;
+      cardEl.style.opacity = "0";
+
+      if (liked && !savedFilms.includes(cur.id)) {
+        savedFilms.push(cur.id);
+        document.getElementById("savedCountMetric").textContent = String(savedFilms.length);
+      }
+
+      const bit = 1 << (filmIdx % FILMS.length);
+      if (liked) myMask |= bit;
+      const matchedNow = liked && ((partnerMask & bit) !== 0);
+
+      setTimeout(() => {
+        filmIdx++;
+        renderDeck();
+        cardEl.style.transition = "none";
+        cardEl.style.transform = "scale(0.96)";
+        cardEl.style.opacity = "0";
+        requestAnimationFrame(() => {
+          cardEl.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s";
+          cardEl.style.transform = "translate3d(0,0,0) scale(1)";
+          cardEl.style.opacity = "1";
+        });
+        if (matchedNow) openMatchSheet(cur);
+      }, 220);
+    }
+
+    function rewindCard() {
+      if (filmIdx > 0) {
+        haptic("select");
+        filmIdx--;
+        renderDeck();
+      }
+    }
+
+    // Bottom Sheet Controller
+    function openSheet(html) {
+      document.getElementById("sheetContent").innerHTML = `<div class="sheet-handle"></div>` + html;
+      document.getElementById("sheetBackdrop").classList.add("open");
+    }
+    function closeSheet() {
+      document.getElementById("sheetBackdrop").classList.remove("open");
+    }
+    function handleBackdropClick(e) {
+      if (e.target.id === "sheetBackdrop") closeSheet();
+    }
+
+    function openDossierModal() {
+      haptic("select");
+      const cur = FILMS[filmIdx % FILMS.length];
+      openSheet(`
+        <div class="sheet-kicker">${cur.kicker} · ${cur.format}</div>
+        <h3 class="sheet-title">${cur.title}</h3>
+        <p class="sheet-body">${cur.curator}</p>
+        <button class="btn-ivory" onclick="closeSheet(); openQuotaSheet();">Открыть по клубной квоте (0 ₽)</button>
+        <button class="btn-ghost" onclick="closeSheet()">Вернуться к выбору</button>
+      `);
+    }
+
+    function openMatchSheet(film) {
+      openSheet(`
+        <div class="sheet-kicker">ВЗАИМНЫЙ ВЫБОР · СЕАНС ${roomCode}</div>
+        <h3 class="sheet-title">${film.title}</h3>
+        <p class="sheet-body">Ваш выбор на сегодняшний вечер полностью совпал со вторым зрителем. Доступна закрытая квота на просмотр в максимальном битрейте 4K.</p>
+        <button class="btn-ivory" onclick="closeSheet(); openQuotaSheet();">Активировать просмотр 4K</button>
+        <button class="btn-ghost" onclick="closeSheet()">Продолжить отбор</button>
+      `);
+    }
+
+    function openPairSheet() {
+      haptic("select");
+      const inviteUrl = window.location.origin + "/?room=" + encodeURIComponent(roomCode);
+      openSheet(`
+        <div class="sheet-kicker">СИНХРОНИЗАЦИЯ ДЛЯ ДВОИХ</div>
+        <h3 class="sheet-title">Парный сеанс</h3>
+        <p class="sheet-body">Отправьте прямую ссылку второму зрителю или введите его четырёхзначный код. Как только ваши предпочтения совпадут, клуб зафиксирует фильм вечера.</p>
+        <div class="code-box">
+          <span class="brand-meta">ВАШ КОД СЕАНСА</span>
+          <span class="code-val">${roomCode}</span>
+        </div>
+        <button class="btn-ivory" onclick="shareInviteUrl('${inviteUrl}')">Отправить приглашение в Telegram</button>
+        <input class="field-input" id="joinInputField" placeholder="Или введите код партнёра (например, NS-4810)" />
+        <button class="btn-ghost" onclick="submitJoinCode()">Подключиться по коду</button>
+      `);
+    }
+
+    function submitJoinCode() {
+      const val = (document.getElementById("joinInputField").value || "").trim().toUpperCase();
+      if (!val) return;
+      roomCode = parseRoomToken(val);
+      localStorage.setItem("ns_room_code", roomCode);
+      document.getElementById("roomCodeBadge").textContent = "ПАРНЫЙ · " + roomCode;
+      closeSheet();
+    }
+
+    function shareInviteUrl() {
+      const token = encodeShareToken();
+      const botDeepLink = "https://t.me/kod_neiro_post_bot?start=room_" + encodeURIComponent(token);
+      const text = "Приглашение на закрытый парный кино-сеанс (код " + roomCode + "):";
+      const shareLink = "https://t.me/share/url?url=" + encodeURIComponent(botDeepLink) + "&text=" + encodeURIComponent(text);
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(shareLink);
+      else window.open(shareLink, "_blank");
+    }
+
+    // SCREEN 2: DOSSIER CHAPTERS (Sunrise on the Reaping)
+    const CHAPTERS = [
+      {
+        reel: "REEL 50A · ДИСТРИКТ 12",
+        title: "Утро двойной Жатвы",
+        img: "./posters/sotr_haymitch.jpg",
+        lead: "Вторая Квартальная Бойня удваивает квоту трибутов до сорока восьми человек. На площади Дистрикта 12 молодой оператор Плутарх Хевенсби командует переснять сорванный кадр ради пропаганды Капитолия.",
+        choices: [
+          { text: "Подчиниться охране и молча подняться на помост", ok: false, note: "Пассивность превращает трибута в лёгкую мишень ещё до начала парада колесниц: спонсоры замечают только тех, кто управляет камерой." },
+          { text: "Использовать пересъёмку Плутарха, чтобы перехватить внимание Капитолия", ok: true, note: "Точный расчёт. Канон «Рассвета Жатвы» строится на том, что реальная трансляция Капитолия склеена из постановки — и Хеймитч учится ломать этот сценарий изнутри." },
+          { text: "Попытаться скрыться за оцеплением миротворцев", ok: false, note: "Периметр площади перекрыт до рассвета. Любой побег карается мгновенно." }
+        ]
+      },
+      {
+        reel: "REEL 50B · ЯДОВИТЫЙ РАЙ",
+        title: "Иллюзия цветущей Арены",
+        img: "./posters/sotr_arena.jpg",
+        lead: "Арена пятидесятых Игр встречает трибутов ослепительным альпийским лугом, сладким ароматом цветов и зеркальными ручьями у Рога Изобилия. Половина дистриктов бросается к воде.",
+        choices: [
+          { text: "Не прикасаться к воде и плодам — вся экосистема синтетически отравлена", ok: true, note: "Безупречно. Главная ловушка 50-й Арены — смертельный нейротоксин внутри каждого красивого цветка и источника, кроме припасов из самого Рога." },
+          { text: "Укрепиться у ручья в низине и ждать ночи", ok: false, note: "Даже испарения пыльцы у воды вызывают галлюцинации в первые часы." },
+          { text: "Вступить в открытый бой с профи у центрального склада", ok: false, note: "При сорока восьми участниках прямая схватка в первую минуту гарантирует гибель." }
+        ]
+      },
+      {
+        reel: "REEL 50C · ПРЕДЕЛ КУПОЛА",
+        title: "Зеркало силового поля",
+        img: "./posters/sotr_snow.jpg",
+        lead: "На самом краю арены обрыв уходит в пустоту, откуда снизу поднимается странное эхо. Брошенный вниз камень с тихим гулом возвращается обратно наверх.",
+        choices: [
+          { text: "Отступить вглубь леса, считая обрыв тупиком", ok: false, note: "В лесу распорядители уже запустили генетических мутантов Капитолия." },
+          { text: "Просчитать траекторию рикошета от силового купола Капитолия", ok: true, note: "Абсолютный триумф. Хеймитч превратил защитное поле самой Арены в собственное оружие — удар, за который президент Сноу не простил его до самой старости." },
+          { text: "Ждать вмешательства менторов сверху", ok: false, note: "В финальной дуэли спонсорские парашюты блокируются распорядителями." }
+        ]
+      }
+    ];
+
+    let curChapter = 0;
+
+    function renderDossier(i) {
+      curChapter = i;
+      const ch = CHAPTERS[i];
+      const roman = ["I", "II", "III"][i];
+      document.getElementById("chapterCounter").textContent = `ГЛАВА ${roman} / III`;
+      [0, 1, 2].forEach(idx => {
+        document.getElementById("seg" + idx).classList.toggle("done", idx <= i);
+      });
+      document.getElementById("dossierImg").src = ch.img;
+      document.getElementById("dossierReel").textContent = ch.reel;
+      document.getElementById("dossierTitle").textContent = ch.title;
+      document.getElementById("dossierLead").textContent = ch.lead;
+
+      const box = document.getElementById("dossierChoices");
+      box.innerHTML = "";
+      document.getElementById("dossierVerdict").classList.remove("show");
+
+      ch.choices.forEach((c, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-row";
+        btn.innerHTML = `
+          <span class="choice-num">0${idx + 1}</span>
+          <span class="choice-label">${c.text}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+        `;
+        btn.onclick = () => pickDossierChoice(idx);
+        box.appendChild(btn);
+      });
+    }
+
+    function pickDossierChoice(idx) {
+      haptic("impact");
+      const ch = CHAPTERS[curChapter];
+      const rows = document.querySelectorAll("#dossierChoices .choice-row");
+      rows.forEach((r, i) => {
+        r.onclick = null;
+        if (ch.choices[i].ok) r.classList.add("correct");
+        else r.classList.add("dimmed");
+      });
+      const v = document.getElementById("dossierVerdict");
+      document.getElementById("dossierVerdictText").textContent = ch.choices[idx].note;
+      document.getElementById("dossierNextBtn").textContent =
+        curChapter < CHAPTERS.length - 1 ? "Перейти к следующей главе" : "Архив пройден · Начать заново";
+      v.classList.add("show");
+    }
+
+    function advanceDossier() {
+      if (curChapter < CHAPTERS.length - 1) renderDossier(curChapter + 1);
+      else renderDossier(0);
+    }
+
+    // SCREEN 3: BLIND 35MM FRAME CHALLENGE
+    const DUEL_FRAMES = [
+      {
+        img: "./posters/duel_lighthouse.jpg",
+        options: ["Остров проклятых", "Маяк", "Начало", "Пленницы"],
+        ans: 0
+      },
+      {
+        img: "./posters/duel_tesseract.jpg",
+        options: ["Прибытие", "Интерстеллар", "Космическая одиссея 2001", "Пекло"],
+        ans: 1
+      },
+      {
+        img: "./posters/duel_hazmat.jpg",
+        options: ["Чернобыль", "Укрытие", "Во все тяжкие", "Заражение"],
+        ans: 2
+      },
+      {
+        img: "./posters/duel_loki.jpg",
+        options: ["Дюна: Часть вторая", "Локи · Финал", "Бегущий по лезвию 2049", "Основание"],
+        ans: 1
+      }
+    ];
+
+    let duelIdx = 0;
+    let elo = 1480;
+    let duelInterval = null;
+    let timeLeft = 6.0;
+
+    function stopDuelTimer() {
+      if (duelInterval) {
+        clearInterval(duelInterval);
+        duelInterval = null;
+      }
+    }
+
+    function startDuelTimer() {
+      stopDuelTimer();
+      timeLeft = 6.0;
+      const bar = document.getElementById("duelTimerBar");
+      const lbl = document.getElementById("duelSecLabel");
+      duelInterval = setInterval(() => {
+        timeLeft = Math.max(0, timeLeft - 0.1);
+        bar.style.transform = `scaleX(${timeLeft / 6.0})`;
+        lbl.textContent = timeLeft.toFixed(1).padStart(4, "0") + " SEC";
+        if (timeLeft <= 0) {
+          stopDuelTimer();
+          answerDuel(-1);
+        }
+      }, 100);
+    }
+
+    function renderDuelFrame(i, autoStart = true) {
+      duelIdx = i;
+      if (i >= DUEL_FRAMES.length) {
+        stopDuelTimer();
+        document.getElementById("duelActiveStage").style.display = "none";
+        document.getElementById("duelCertStage").style.display = "block";
+        const tier = elo >= 1700 ? "Высшая лига · A24 / Criterion" : "Резидент клуба";
+        document.getElementById("certRankTitle").textContent = `Индекс ${elo.toLocaleString("ru-RU")} · ${tier}`;
+        document.getElementById("clubIndexMetric").textContent = elo.toLocaleString("ru-RU");
+        return;
+      }
+      document.getElementById("duelActiveStage").style.display = "block";
+      document.getElementById("duelCertStage").style.display = "none";
+      const q = DUEL_FRAMES[i];
+      document.getElementById("frameStepLabel").textContent = `КАДР 0${i + 1} / 0${DUEL_FRAMES.length}`;
+      document.getElementById("duelFrameImg").src = q.img;
+      document.getElementById("duelTimerBar").style.transform = "scaleX(1)";
+      document.getElementById("duelSecLabel").textContent = "06.0 SEC";
+
+      const stack = document.getElementById("duelOptionsStack");
+      stack.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const b = document.createElement("button");
+        b.className = "choice-row";
+        b.innerHTML = `
+          <span class="choice-num">0${idx + 1}</span>
+          <span class="choice-label">${opt}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="1.5"><path d="m9 18 6-6-6-6"/></svg>
+        `;
+        b.onclick = () => answerDuel(idx);
+        stack.appendChild(b);
+      });
+      if (autoStart) startDuelTimer();
+    }
+
+    function answerDuel(picked) {
+      stopDuelTimer();
+      haptic("impact");
+      const q = DUEL_FRAMES[duelIdx];
+      const rows = document.querySelectorAll("#duelOptionsStack .choice-row");
+      rows.forEach((r, i) => {
+        r.onclick = null;
+        if (i === q.ans) r.classList.add("correct");
+        else r.classList.add("dimmed");
+      });
+      if (picked === q.ans) {
+        const bonus = Math.round(55 + timeLeft * 6);
+        elo += bonus;
+      } else {
+        elo = Math.max(1200, elo - 25);
+      }
+      document.getElementById("eloScore").textContent = elo.toLocaleString("ru-RU");
+      document.getElementById("clubIndexMetric").textContent = elo.toLocaleString("ru-RU");
+      setTimeout(() => renderDuelFrame(duelIdx + 1, true), 680);
+    }
+
+    function restartDuel() {
+      elo = 1480;
+      document.getElementById("eloScore").textContent = "1 480";
+      renderDuelFrame(0, true);
+    }
+
+    function shareStatusCert() {
+      const botLink = "https://t.me/kod_neiro_post_bot";
+      const text = `Мой Кино-Индекс в закрытом клубе НОЧНОЙ СЕАНС — ${elo}. Проверь свою насмотренность по слепым 35mm кадрам:`;
+      const link = "https://t.me/share/url?url=" + encodeURIComponent(botLink) + "&text=" + encodeURIComponent(text);
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+      else window.open(link, "_blank");
+    }
+
+    // SCREEN 4: CLUB PRIVILEGE SHEETS & INBOUND SYNDICATE
+    function openQuotaSheet() {
+      haptic("select");
+      openSheet(`
+        <div class="sheet-kicker">РЕЗИДЕНТСКАЯ КВОТА · 2026</div>
+        <h3 class="sheet-title">Закрытый доступ к стримингам</h3>
+        <p class="sheet-body">Для участников клуба активированы партнёрские промо-квоты официальных онлайн-кинотеатров (45–60 дней полного каталога 4K за 0 ₽ для новых аккаунтов).</p>
+        <div class="code-box">
+          <span class="brand-meta">КВОТА КЛУБА</span>
+          <span class="code-val">NOCHNOI60</span>
+        </div>
+        <button class="btn-ivory" onclick="copyQuotaCode()">Скопировать код доступа</button>
+        <button class="btn-ghost" onclick="closeSheet()">Закрыть</button>
+      `);
+    }
+
+    function copyQuotaCode() {
+      if (navigator.clipboard) navigator.clipboard.writeText("NOCHNOI60");
+      closeSheet();
+    }
+
+    function shareClubPass() {
+      const url = window.location.origin + "/?room=" + encodeURIComponent(roomCode);
+      shareInviteUrl(url);
+    }
+
+    function openOfficialChannel() {
+      const chUrl = "https://t.me/nochnoiseans";
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(chUrl);
+      else window.open(chUrl, "_blank");
+    }
+
+    function openSyndicateSheet() {
+      haptic("select");
+      openSheet(`
+        <div class="sheet-kicker">PRIVATE SYNDICATE · B2B</div>
+        <h3 class="sheet-title">Интеграция в ваш канал</h3>
+        <p class="sheet-body">Подключите закрытый кино-клуб со своим брендингом к вашему Telegram-каналу без затрат на разработку: распределение дохода 50/50 (AdsGram USDT + Stars + CPA) либо выкуп White-Label под ключ.</p>
+        <input class="field-input" id="synChannel" placeholder="Ссылка или @юзернейм вашего канала" />
+        <input class="field-input" id="synContact" placeholder="Ваш @контакт в Telegram для связи" />
+        <input class="field-input" id="synSubs" placeholder="Объём аудитории и формат (50/50 или Выкуп)" />
+        <button class="btn-ivory" onclick="submitSyndicateLead()">Отправить заявку в синдикат</button>
+        <button class="btn-ghost" onclick="closeSheet()">Отмена</button>
+      `);
+    }
+
+    function submitSyndicateLead() {
+      const channel = (document.getElementById("synChannel").value || "").trim();
+      const contact = (document.getElementById("synContact").value || "").trim();
+      const subs = (document.getElementById("synSubs").value || "").trim();
+      if (!channel || !contact) return;
+      const payload = encodeURIComponent((channel + "__" + contact).replace(/[^a-zA-Z0-9_@-]/g, "").slice(0, 48));
+      const botLeadUrl = "https://t.me/kod_neiro_post_bot?start=lead_" + payload;
+      openSheet(`
+        <div class="sheet-kicker">ЗАЯВКА СФОРМИРОВАНА</div>
+        <h3 class="sheet-title">Подтверждение в Telegram</h3>
+        <p class="sheet-body">Нажмите кнопку ниже, чтобы мгновенно зафиксировать заявку канала ${channel} в системе синдиката.</p>
+        <button class="btn-ivory" onclick="if(tg&&tg.openTelegramLink){tg.openTelegramLink('${botLeadUrl}');}else{window.open('${botLeadUrl}','_blank');}">Подтвердить заявку в боте</button>
+        <button class="btn-ghost" onclick="closeSheet()">Закрыть</button>
+      `);
+    }
+
+    bootSession();
+  </script>
+</body>
+</html>
