@@ -1,298 +1,238 @@
 #!/usr/bin/env python3
 """
-НОЧНОЙ СЕАНС · Private Cinema Club — 24/7 Serverless Cloud Bot Worker (GitHub Actions)
-Zero hardcoded secrets: uses TELEGRAM_BOT_TOKEN & GH_DISPATCH_TOKEN from encrypted GitHub Secrets.
+НОЧНОЙ СЕАНС · 24/7 Cloud Bot Worker v3.2 (Stars XTR + AdsGram USDT Hybrid)
 """
-import json
-import mimetypes
-import os
-import random
-import string
-import time
-import urllib.error
-import urllib.request
-import uuid
-from pathlib import Path
+import base64, json, os, re, time, urllib.error, urllib.parse, urllib.request
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
-GH_TOKEN = os.environ.get("GH_DISPATCH_TOKEN", "").strip()
-GH_REPO = os.environ.get("GITHUB_REPOSITORY", "tobirama2904-cell/nochnoi-seans")
-BOT_USERNAME = "kod_neiro_post_bot"
-REQUIRED_CHANNEL = "@nochnoiseans"
-OWNER_CHAT_ID = 7565769679
-WEBAPP_URL = "https://tobirama2904-cell.github.io/nochnoi-seans"
+TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+ADSGRAM_TOKEN = os.environ.get("ADSGRAM_TOKEN", "")
+GH_TOKEN = os.environ.get("GH_DISPATCH_TOKEN", "")
+OWNER_ID = 7565769679
+WEBAPP_URL = "https://tobirama2904-cell.github.io/nochnoi-seans/"
+API = f"https://api.telegram.org/bot{TOKEN}"
 
-API_BASE = f"https://api.telegram.org/bot{BOT_TOKEN}"
-WELCOME_IMG = Path(__file__).resolve().parent / "posters" / "club_welcome_4k.jpg"
-CACHED_WELCOME_FILE_ID = ""
+STATE_PATH = "/tmp/adsgram_blocks.json"
 
+def load_blocks():
+    if os.path.exists(STATE_PATH):
+        try:
+            return json.load(open(STATE_PATH))
+        except Exception:
+            pass
+    return {"tma_block": os.environ.get("ADSGRAM_TMA_BLOCK", ""), "bot_block": os.environ.get("ADSGRAM_BOT_BLOCK", "")}
 
-def tg_call(method, payload=None):
+def save_blocks(data):
+    with open(STATE_PATH, "w") as f:
+        json.dump(data, f)
+
+def tg(method, payload=None, timeout=35):
+    data = json.dumps(payload or {}).encode("utf-8")
     req = urllib.request.Request(
-        f"{API_BASE}/{method}",
-        data=json.dumps(payload or {}).encode("utf-8"),
+        f"{API}/{method}",
+        data=data,
         headers={"Content-Type": "application/json"},
+        method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=35) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        return {"ok": False, "code": e.code, "description": e.read().decode("utf-8", errors="ignore")}
     except Exception as e:
-        return {"ok": False, "description": str(e)}
+        print(f"[tg error] {method}: {e}", flush=True)
+        return {"ok": False}
 
-
-def tg_upload_photo(chat_id, image_path: Path, caption: str, reply_markup: dict = None):
-    boundary = "----NSBoundary" + uuid.uuid4().hex
-    parts = []
-    def add_field(k, v):
-        parts.append(f"--{boundary}\r\n".encode())
-        parts.append(f'Content-Disposition: form-data; name="{k}"\r\n\r\n'.encode())
-        parts.append(f"{v}\r\n".encode())
-    add_field("chat_id", str(chat_id))
-    add_field("caption", caption)
-    add_field("parse_mode", "HTML")
-    if reply_markup:
-        add_field("reply_markup", json.dumps(reply_markup, ensure_ascii=False))
-    mime = mimetypes.guess_type(str(image_path))[0] or "image/jpeg"
-    parts.append(f"--{boundary}\r\n".encode())
-    parts.append(
-        f'Content-Disposition: form-data; name="photo"; filename="{image_path.name}"\r\n'
-        f"Content-Type: {mime}\r\n\r\n".encode()
-    )
-    parts.append(image_path.read_bytes() + b"\r\n")
-    parts.append(f"--{boundary}--\r\n".encode())
-    req = urllib.request.Request(
-        f"{API_BASE}/sendPhoto",
-        data=b"".join(parts),
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-    )
+def send_adsgram_bot_ad(chat_id, user_id, bot_block_id):
+    """Official AdsGram Bot Monetization API (CPC in USDT, protect_content=True)."""
+    if not ADSGRAM_TOKEN or not bot_block_id:
+        return False
+    clean_id = re.sub(r"^bot-", "", str(bot_block_id).strip())
+    url = f"https://api.adsgram.ai/advbot?tgid={user_id}&blockid={clean_id}&language=ru&token={ADSGRAM_TOKEN}"
     try:
-        with urllib.request.urlopen(req, timeout=45) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except Exception as e:
-        return {"ok": False, "description": str(e)}
-
-
-def is_subscribed(user_id: int) -> bool:
-    res = tg_call("getChatMember", {"chat_id": REQUIRED_CHANNEL, "user_id": user_id})
-    if not res.get("ok"):
+        req = urllib.request.Request(url, headers={"User-Agent": "NochnoiSeansBot/3.2"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            ad = json.loads(r.read().decode("utf-8"))
+        if not ad.get("text_html"):
+            return False
+        buttons = []
+        if ad.get("button_name") and ad.get("click_url"):
+            buttons.append([{"text": ad["button_name"], "url": ad["click_url"]}])
+        if ad.get("button_reward_name") and ad.get("reward_url"):
+            buttons.append([{"text": ad["button_reward_name"], "url": ad["reward_url"]}])
+        markup = {"inline_keyboard": buttons} if buttons else {}
+        if ad.get("image_url"):
+            tg("sendPhoto", {
+                "chat_id": chat_id,
+                "photo": ad["image_url"],
+                "caption": ad["text_html"],
+                "parse_mode": "HTML",
+                "protect_content": True,
+                "reply_markup": markup,
+            })
+        else:
+            tg("sendMessage", {
+                "chat_id": chat_id,
+                "text": ad["text_html"],
+                "parse_mode": "HTML",
+                "protect_content": True,
+                "disable_web_page_preview": True,
+                "reply_markup": markup,
+            })
         return True
-    status = res.get("result", {}).get("status", "left")
-    return status in ("creator", "administrator", "member", "restricted")
+    except Exception as e:
+        print(f"[adsgram bot ad] no fill or error: {e}", flush=True)
+        return False
 
+def patch_github_pages_block_id(new_block_id):
+    """Automatically injects AdsGram blockId into live index.html on GitHub Pages!"""
+    if not GH_TOKEN:
+        return False
+    headers = {
+        "Authorization": f"token {GH_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "ns-auto-patcher",
+        "Content-Type": "application/json",
+    }
+    try:
+        req = urllib.request.Request("https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/contents/index.html", headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            meta = json.loads(r.read().decode("utf-8"))
+        raw_html = base64.b64decode(meta["content"]).decode("utf-8")
+        updated = re.sub(
+            r'const ADSGRAM_BLOCK_ID = .*?;',
+            f'const ADSGRAM_BLOCK_ID = new URLSearchParams(window.location.search).get("block") || "{new_block_id}";',
+            raw_html,
+        )
+        put_body = json.dumps({
+            "message": f"Auto-activate AdsGram blockId {new_block_id}",
+            "content": base64.b64encode(updated.encode("utf-8")).decode("utf-8"),
+            "sha": meta["sha"],
+        }).encode("utf-8")
+        put_req = urllib.request.Request(
+            "https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/contents/index.html",
+            data=put_body, headers=headers, method="PUT"
+        )
+        with urllib.request.urlopen(put_req, timeout=20) as pr:
+            return pr.status in (200, 201)
+    except Exception as e:
+        print("[patch_github_pages_block_id error]", e, flush=True)
+        return False
 
-def send_welcome(chat_id: int, param: str = ""):
-    global CACHED_WELCOME_FILE_ID
-    app_url = WEBAPP_URL + "/"
-    extra = ""
+def send_welcome(chat_id, param=""):
+    blocks = load_blocks()
+    url = WEBAPP_URL
+    qs = []
     if param.startswith("room_"):
-        tok = param.replace("room_", "", 1)
-        app_url = f"{WEBAPP_URL}/?room={tok}"
-        extra = f"\nСессия парного показа синхронизирована.\n"
-    elif param == "dossier":
-        app_url = f"{WEBAPP_URL}/?tab=dossier"
+        qs.append("room=" + urllib.parse.quote(param[5:]))
+    if blocks.get("tma_block"):
+        qs.append("block=" + urllib.parse.quote(blocks["tma_block"]))
+    if qs:
+        url = f"{WEBAPP_URL}?{'&'.join(qs)}"
 
     caption = (
-        "<b>НОЧНОЙ СЕАНС · PRIVATE CLUB</b>\n"
-        f"{extra}\n"
-        "Доступ резидента подтверждён.\n"
-        "Откройте приложение клуба для парного выбора фильма на вечер, работы с закрытым досье 35mm и проверки индекса насмотренности."
+        "<b>НОЧНОЙ СЕАНС · PRIVATE CLUB</b>\n\n"
+        "Закрытый кинематографический клуб и синхронный куратор вечернего просмотра.\n\n"
+        "· <b>Сеанс на двоих</b> — мгновенный выбор из 16 картин с партнёром за 30 секунд\n"
+        "· <b>Слепой тест 35mm</b> — проверка насмотренности и статус в Stories\n"
+        "· <b>Сейф канона</b> — засекреченные досье главных премьер 2026–2027"
     )
     kb = {
         "inline_keyboard": [
-            [{"text": "Войти в закрытый клуб", "web_app": {"url": app_url}}],
-            [{"text": "Основной канал · @nochnoiseans", "url": "https://t.me/nochnoiseans"}],
-            [{"text": "Founder Pass · 50 Stars", "callback_data": "buy_founder_50"}],
+            [{"text": "Войти в Приватный Клуб", "web_app": {"url": url}}],
+            [{"text": "Канал «Ночной Сеанс»", "url": "https://t.me/nochnoiseans"}],
         ]
     }
-    if CACHED_WELCOME_FILE_ID:
-        r = tg_call("sendPhoto", {
-            "chat_id": chat_id,
-            "photo": CACHED_WELCOME_FILE_ID,
-            "caption": caption,
-            "parse_mode": "HTML",
-            "reply_markup": kb,
-        })
-        if r.get("ok"):
-            return
-    if WELCOME_IMG.exists():
-        r = tg_upload_photo(chat_id, WELCOME_IMG, caption, kb)
-        if r.get("ok"):
-            photos = r["result"].get("photo", [])
-            if photos:
-                CACHED_WELCOME_FILE_ID = photos[-1]["file_id"]
-            return
-    tg_call("sendMessage", {"chat_id": chat_id, "text": caption, "parse_mode": "HTML", "reply_markup": kb})
-
-
-def send_gate(chat_id: int, param: str = ""):
-    cb = ("verify_" + param)[:64]
-    kb = {
-        "inline_keyboard": [
-            [{"text": "Подписаться на @nochnoiseans", "url": "https://t.me/nochnoiseans"}],
-            [{"text": "Проверить статус резидента", "callback_data": cb}],
-        ]
-    }
-    tg_call("sendMessage", {
+    tg("sendPhoto", {
         "chat_id": chat_id,
-        "text": (
-            "<b>ЗАКРЫТЫЙ ДОСТУП · НОЧНОЙ СЕАНС</b>\n\n"
-            "Вход в закрытый клуб доступен только подписчикам основного канала @nochnoiseans.\n"
-            "Подпишитесь на канал и нажмите проверку ниже."
-        ),
+        "photo": f"{WEBAPP_URL}posters/dune.jpg",
+        "caption": caption,
         "parse_mode": "HTML",
         "reply_markup": kb,
     })
 
+def main():
+    start_ts = time.time()
+    max_run = 5 * 3600 + 25 * 60
+    offset = 0
+    print("[worker v3.2] Started 24/7 Stars + AdsGram Hybrid polling...", flush=True)
 
-def send_invoice(chat_id: int, tier: str = "founder"):
-    if tier == "syndicate":
-        title = "Синдикат · Приоритетный запуск"
-        desc = "Персональная брендированная сборка закрытого клуба под ваш Telegram-канал."
-        payload = "syndicate_250"
-        amount = 250
-    else:
-        title = "НОЧНОЙ СЕАНС · Founder Pass"
-        desc = "Статус основателя клуба, полный архив разборов 4K и приоритетные квоты."
-        payload = "founder_50"
-        amount = 50
-    tg_call("sendInvoice", {
-        "chat_id": chat_id,
-        "title": title,
-        "description": desc,
-        "payload": payload,
-        "provider_token": "",
-        "currency": "XTR",
-        "prices": [{"label": title, "amount": amount}],
-    })
+    while time.time() - start_ts < max_run:
+        res = tg("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message", "pre_checkout_query"]}, timeout=35)
+        for upd in res.get("result", []):
+            offset = upd["update_id"] + 1
+            if "pre_checkout_query" in upd:
+                tg("answerPreCheckoutQuery", {"pre_checkout_query_id": upd["pre_checkout_query"]["id"], "ok": True})
+                continue
 
+            msg = upd.get("message") or {}
+            chat_id = (msg.get("chat") or {}).get("id")
+            user = msg.get("from") or {}
+            uid = user.get("id", chat_id)
+            if not chat_id:
+                continue
 
-def trigger_next_run():
-    if not GH_TOKEN:
-        return
-    try:
-        req = urllib.request.Request(
-            f"https://api.github.com/repos/{GH_REPO}/actions/workflows/bot_24_7.yml/dispatches",
+            # Stars payment notification to Owner
+            if "successful_payment" in msg:
+                sp = msg["successful_payment"]
+                amt = sp.get("total_amount", 0)
+                pld = sp.get("invoice_payload", "")
+                tg("sendMessage", {
+                    "chat_id": chat_id,
+                    "text": f"<b>Статус подтверждён ({amt} ★).</b>\nДоступ активирован в вашем приложении «Ночной Сеанс».",
+                    "parse_mode": "HTML",
+                })
+                tg("sendMessage", {
+                    "chat_id": OWNER_ID,
+                    "text": f"💰 <b>НОВАЯ ОПЛАТА TELEGRAM STARS!</b>\nСумма: <b>+{amt} ★</b>\nПакет: <code>{pld}</code>\nПокупатель: @{user.get('username','id')} (<code>{uid}</code>)",
+                    "parse_mode": "HTML",
+                })
+                continue
+
+            # WebApp B2B lead forwarding
+            wad = msg.get("web_app_data")
+            if wad:
+                tg("sendMessage", {
+                    "chat_id": OWNER_ID,
+                    "text": f"🏛 <b>НОВАЯ B2B-ЗАЯВКА СИНДИКАТА</b>\nОт: @{user.get('username','id')} (<code>{uid}</code>)\nДанные: <code>{wad.get('data','')}</code>",
+                    "parse_mode": "HTML",
+                })
+                continue
+
+            text = (msg.get("text") or "").strip()
+
+            # Owner 1-message AdsGram Block auto-activator!
+            if uid == OWNER_ID and re.match(r"^(int-\d+|task-\d+|bot-\d+|\d{3,8})$", text, re.I):
+                blocks = load_blocks()
+                if text.lower().startswith("bot-"):
+                    blocks["bot_block"] = text
+                    save_blocks(blocks)
+                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Рекламный блок бота <code>{text}</code> активирован! Теперь бот показывает нативную рекламу AdsGram за USDT.", "parse_mode": "HTML"})
+                else:
+                    blocks["tma_block"] = text
+                    save_blocks(blocks)
+                    ok_gh = patch_github_pages_block_id(text)
+                    tg("sendMessage", {"chat_id": chat_id, "text": f"✅ Блок Mini App <code>{text}</code> автоматически вшит в GitHub Pages (статус: {ok_gh})! Показы за USDT запущены.", "parse_mode": "HTML"})
+                continue
+
+            if text.startswith("/start"):
+                parts = text.split(maxsplit=1)
+                send_welcome(chat_id, parts[1] if len(parts) > 1 else "")
+                blocks = load_blocks()
+                if blocks.get("bot_block"):
+                    send_adsgram_bot_ad(chat_id, uid, blocks["bot_block"])
+
+    # Self-respawn before 6h GitHub Actions limit
+    if GH_TOKEN:
+        dreq = urllib.request.Request(
+            "https://api.github.com/repos/tobirama2904-cell/nochnoi-seans/actions/workflows/bot_24_7.yml/dispatches",
             data=json.dumps({"ref": "main"}).encode("utf-8"),
             headers={
                 "Authorization": f"token {GH_TOKEN}",
                 "Accept": "application/vnd.github+json",
-                "User-Agent": "nochnoi-seans-worker",
+                "User-Agent": "nochnoi-seans-bot",
+                "Content-Type": "application/json",
             },
             method="POST",
         )
-        urllib.request.urlopen(req, timeout=15)
-    except Exception as e:
-        print("Respawn note:", e, flush=True)
-
-
-def main():
-    tg_call("setChatMenuButton", {
-        "menu_button": {"type": "web_app", "text": "Клуб", "web_app": {"url": WEBAPP_URL + "/"}}
-    })
-    start_ts = time.time()
-    max_seconds = 52 * 60  # 52 minutes per cycle, then seamless handoff
-    offset = 0
-    while time.time() - start_ts < max_seconds:
-        try:
-            resp = tg_call("getUpdates", {
-                "offset": offset,
-                "timeout": 25,
-                "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
-            })
-            for upd in resp.get("result", []):
-                offset = upd["update_id"] + 1
-                if "pre_checkout_query" in upd:
-                    tg_call("answerPreCheckoutQuery", {
-                        "pre_checkout_query_id": upd["pre_checkout_query"]["id"],
-                        "ok": True,
-                    })
-                    continue
-                if "message" in upd:
-                    msg = upd["message"]
-                    cid = msg["chat"]["id"]
-                    uid = msg.get("from", {}).get("id", cid)
-                    uname = msg.get("from", {}).get("username", "")
-                    txt = (msg.get("text") or "").strip()
-                    if "successful_payment" in msg:
-                        tg_call("sendMessage", {
-                            "chat_id": cid,
-                            "text": "<b>СТАТУС АКТИВИРОВАН</b>\n\nПривилегии Founder Pass закреплены за вашим пропуском резидента.",
-                            "parse_mode": "HTML",
-                        })
-                        continue
-                    if txt.startswith("/start"):
-                        parts = txt.split(maxsplit=1)
-                        param = parts[1].strip() if len(parts) > 1 else ""
-                        if param.startswith("lead_"):
-                            lead_raw = param.replace("lead_", "", 1)
-                            tg_call("sendMessage", {
-                                "chat_id": OWNER_CHAT_ID,
-                                "text": f"<b>НОВАЯ ЗАЯВКА В СИНДИКАТ</b>\nОт: @{uname} (ID {uid})\nДанные: <code>{lead_raw}</code>",
-                                "parse_mode": "HTML",
-                            })
-                            tg_call("sendMessage", {
-                                "chat_id": cid,
-                                "text": "<b>ЗАЯВКА В СИНДИКАТ ПРИНЯТА</b>\n\nВаш канал передан куратору на подключение.",
-                                "parse_mode": "HTML",
-                            })
-                            continue
-                        if is_subscribed(uid):
-                            send_welcome(cid, param)
-                        else:
-                            send_gate(cid, param)
-                    elif txt.startswith("/pair"):
-                        code = "NS-" + "".join(random.choices(string.digits, k=4))
-                        link = f"https://t.me/{BOT_USERNAME}?start=room_{code}"
-                        kb = {
-                            "inline_keyboard": [
-                                [{"text": "Открыть парный сеанс", "web_app": {"url": f"{WEBAPP_URL}/?room={code}"}}],
-                                [{"text": "Пригласить второго зрителя", "url": f"https://t.me/share/url?url={link}&text=Парный%20кино-сеанс%20({code}):"}],
-                            ]
-                        }
-                        tg_call("sendMessage", {
-                            "chat_id": cid,
-                            "text": f"<b>ПАРНЫЙ СЕАНС СОЗДАН</b>\n\nКод комнаты: <code>{code}</code>\nОтправьте приглашение второму зрителю.",
-                            "parse_mode": "HTML",
-                            "reply_markup": kb,
-                        })
-                    elif txt.startswith("/pass"):
-                        send_invoice(cid, "founder")
-                    elif txt.startswith("/syndicate"):
-                        kb = {
-                            "inline_keyboard": [
-                                [{"text": "Подать заявку внутри клуба", "web_app": {"url": WEBAPP_URL + "/"}}],
-                                [{"text": "Приоритетный запуск (250 Stars)", "callback_data": "buy_syndicate_250"}],
-                            ]
-                        }
-                        tg_call("sendMessage", {
-                            "chat_id": cid,
-                            "text": "<b>PRIVATE SYNDICATE</b>\n\nИнтеграция закрытого кино-клуба в ваш Telegram-канал (50/50 RevShare без вложений либо выкуп под ключ).",
-                            "parse_mode": "HTML",
-                            "reply_markup": kb,
-                        })
-                if "callback_query" in upd:
-                    cq = upd["callback_query"]
-                    cid = cq["message"]["chat"]["id"]
-                    uid = cq["from"]["id"]
-                    cb = cq.get("data", "")
-                    tg_call("answerCallbackQuery", {"callback_query_id": cq["id"]})
-                    if cb.startswith("verify_"):
-                        param = cb.replace("verify_", "", 1)
-                        if is_subscribed(uid):
-                            send_welcome(cid, param)
-                        else:
-                            send_gate(cid, param)
-                    elif cb == "buy_founder_50":
-                        send_invoice(cid, "founder")
-                    elif cb == "buy_syndicate_250":
-                        send_invoice(cid, "syndicate")
-        except Exception as e:
-            print("Poll error:", e, flush=True)
-            time.sleep(3)
-    trigger_next_run()
-
+        urllib.request.urlopen(dreq, timeout=15)
 
 if __name__ == "__main__":
     main()

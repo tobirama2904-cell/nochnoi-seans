@@ -1119,6 +1119,12 @@
     };
 
     
+    
+    // Auto-unlock bonus if user arrived via AdsGram Reward URL (?reward=userId)
+    if (new URLSearchParams(window.location.search).get("reward")) {
+      localStorage.setItem("ns_ent_couple", "1");
+    }
+
     // AdsGram Rewarded Ad Engine (USDT on TON)
     const ADSGRAM_BLOCK_ID = new URLSearchParams(window.location.search).get("block") || localStorage.getItem("ns_adsgram_block") || "";
     let adController = null;

@@ -3,21 +3,21 @@ name: Nochnoi Seans 24-7 Telegram Bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '20 */5 * * *'
 
 concurrency:
-  group: nochnoi-seans-tg-poller
-  cancel-in-progress: false
+  group: telegram-bot-poller
+  cancel-in-progress: true
 
 jobs:
-  poll-bot:
+  run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 340
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Run 24/7 Telegram Bot Poller
+      - uses: actions/checkout@v4
+      - name: Run 24/7 Telegram Polling Worker v3.2
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          ADSGRAM_TOKEN: ${{ secrets.ADSGRAM_TOKEN }}
         run: python3 bot_cloud_worker.py
